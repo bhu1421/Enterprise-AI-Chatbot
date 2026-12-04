@@ -37,6 +37,7 @@ class Settings(BaseSettings):
 
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
+    app_revision: str = ""
 
 
 @lru_cache

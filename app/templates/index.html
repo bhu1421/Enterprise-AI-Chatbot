@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171d19">
   <title>Atlas | Company Knowledge</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=document-status-filter-1">
+  <link rel="stylesheet" href="/static/css/styles.css?v=auth-1">
 </head>
-<body>
+<body data-account="{{ user.subject }}" data-admin="{{ 'true' if user.admin else 'false' }}">
   <div class="app-shell">
     <aside class="sidebar" aria-label="Main navigation">
       <a class="brand" id="brandHome" href="#chatView" aria-label="Atlas home">
@@ -26,7 +26,7 @@
         <button class="nav active" id="chatTab" type="button"><span class="nav-icon" aria-hidden="true">✳</span><span>Knowledge chat</span></button>
         <button class="nav" id="docsTab" type="button"><span class="nav-icon" aria-hidden="true">▤</span><span>Documents</span></button>
         <button class="nav" id="approvalTab" type="button"><span class="nav-icon" aria-hidden="true">◷</span><span>Approvals</span></button>
-        <button class="nav" id="adminTab" type="button"><span class="nav-icon" aria-hidden="true">▥</span><span>Workspace metrics</span></button>
+        <button class="nav{% if not user.admin %} hidden{% endif %}" id="adminTab" type="button"><span class="nav-icon" aria-hidden="true">▥</span><span>Workspace metrics</span></button>
       </nav>
 
       <div class="sidebar-bottom">
@@ -38,7 +38,7 @@
     <main class="main-area">
       <header class="topbar">
         <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong id="heading">Knowledge chat</strong></div>
-      <div class="topbar-right"><span class="status-pill"><i></i> Document-grounded answers</span><span class="user-avatar" title="Demo operator">DO</span></div>
+        <div class="topbar-right"><span class="user-avatar" title="{{ user.username }}" aria-label="Signed in as {{ user.username }}">{{ user.username[:2] | upper }}</span><button type="button" id="signOut" class="button button-quiet">Sign out</button></div>
       </header>
 
       <section id="chatView" class="view chat-view">
@@ -83,6 +83,6 @@
       <div id="toast" role="status" aria-live="polite"></div>
     </main>
   </div>
-  <script src="/static/js/app.js?v=document-status-filter-1"></script>
+  <script src="/static/js/app.js?v=auth-1"></script>
 </body>
 </html>

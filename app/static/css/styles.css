@@ -60,6 +60,13 @@ button { cursor: pointer; }
 .user-avatar { width: 30px; height: 30px; border: 1px solid #dbe3dc; border-radius: 50%; color: #55725f; background: #edf3eb; font-size: 9px; }
 .view { width: 100%; max-width: 1130px; margin: 0 auto; }
 .hidden { display: none !important; }
+.login-page { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.login-card { width: min(100%, 380px); padding: 28px; }
+.login-card h1 { margin: 18px 0; font-size: 24px; }
+.login-card form { display: grid; gap: 9px; }
+.login-card label { font-weight: 600; }
+.login-card input { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #a6b5a8; border-radius: 8px; font: inherit; }
+.login-card [role="alert"] { margin: 0; color: #9b2530; }
 .chat-view { display: flex; height: calc(100dvh - 68px); min-height: 540px; flex-direction: column; padding: 25px 0 0; }
 .chat-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 3px 17px; }
 .view-subtitle { margin: 6px 0 0; color: var(--muted); font-size: 11px; }

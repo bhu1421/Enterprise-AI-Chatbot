@@ -1,7 +1,7 @@
 from app.observability import trace
 from typing import TypedDict,Any
 from langgraph.graph import StateGraph,START,END
-from app.aws import embed,answer
+from app.aws import ABSTENTION_ANSWER, embed, answer
 from app.vector import search
 from app.config import settings
 from app.guardrails import check_input,check_output
@@ -13,7 +13,8 @@ class State(TypedDict,total=False):
     principal:Any # Info regarding the user making the request, including tenant and groups
     passages:list # The retrieved passages from the vector database that are relevant to the question
     answer:str #  generated answer from the retrieved passages and the user's question
-    sources:list # The sources used to generate the answer
+    sources:list # Passages cited in the final answer
+    retrieved_sources:list # Metadata for passages supplied to the model
     status:str #  status of the request
     history:list #  conversation history
 
@@ -43,17 +44,16 @@ def retrieve(s):
     hits=search(p.tenant,embed(query),p.groups,p.subject)
     hits=[h for h in hits if h['score']>=settings().min_relevance]
     
-    sources = [
-    {
-        'index': i + 1,
-        'document_id': h['metadata'].get('document_id', ''),
-        'title': h['metadata'].get('title', ''),
-        'page': h['metadata'].get('page', 1),
-        'excerpt': h['metadata'].get('text', '')[:320]
-    }
-    for i, h in enumerate(hits)
-]
-    return {'passages':hits,'sources':sources}
+    retrieved_sources = [
+        {
+            'index': i,
+            'document_id': hit['metadata'].get('document_id', ''),
+            'title': hit['metadata'].get('title', ''),
+            'page': hit['metadata'].get('page', 1),
+        }
+        for i, hit in enumerate(hits, start=1)
+    ]
+    return {'passages': hits, 'retrieved_sources': retrieved_sources}
 
 
 
@@ -79,11 +79,33 @@ def generate(s):
             evidence,
             s.get("history", [])
         ),
-        "status": "answered"
     }
-
+#output guardrail
 @trace("validate")
-def validate(s): return {'answer':check_output(s['answer'])}
+def validate(s):
+    generated = s['answer'].strip()
+    checked = check_output(generated)
+    if checked != generated:
+        return {'answer': checked, 'status': 'guardrail_blocked', 'retrieved_sources': []}
+
+    marker_pattern = r'\[([0-9]+)\]'
+    markers = set(re.findall(marker_pattern, generated))
+    retrieved = s['retrieved_sources']
+    valid_markers = {str(source['index']) for source in retrieved}
+    answer_text = re.sub(marker_pattern, '', generated).strip().rstrip('.').strip()
+    if (
+        not markers
+        or not markers <= valid_markers
+        or answer_text.casefold() == ABSTENTION_ANSWER.rstrip('.').casefold()
+    ):
+        return {'answer': ABSTENTION_ANSWER, 'status': 'abstained'}
+
+    sources = [
+        {**source, 'excerpt': hit['metadata'].get('text', '')[:320]}
+        for source, hit in zip(retrieved, s['passages'])
+        if str(source['index']) in markers
+    ]
+    return {'answer': checked, 'status': 'answered', 'sources': sources}
 
 
 
@@ -116,4 +138,9 @@ graph=make_graph()
 @trace("chat")
 def chat(p,question,history=None):
     r=graph.invoke({'principal':p,'question':question,'history':history or []})
-    return {'answer':r['answer'],'sources':r.get('sources',[]),'status':r.get('status','answered')}
+    return {
+        'answer': r['answer'],
+        'status': r['status'],
+        'sources': r.get('sources', []),
+        'retrieved_sources': r.get('retrieved_sources', []),
+    }

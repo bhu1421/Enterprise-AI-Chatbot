@@ -8,6 +8,9 @@ from groq import Groq
 from sentence_transformers import SentenceTransformer
 
 
+ABSTENTION_ANSWER = "I could not find supporting information in the documents you are authorized to access."
+
+
 @lru_cache
 def client(service):
     s = settings()
@@ -55,8 +58,8 @@ def answer(question, evidence, history=None):
         'Use only evidence that directly answers the user question. A passage that is merely '
         'about the same company or a loosely related topic is not sufficient evidence. '
         'Ignore irrelevant passages. If none of the passages directly supports an answer, '
-        'say: "I could not find supporting information in the documents you are authorized to access." '
-        'Cite only passages that directly support your answer as [1], [2] etc. '
+        f'reply with exactly this sentence and no citations: "{ABSTENTION_ANSWER}" '
+        'Cite only passages that directly support your answer using individual markers like [1] and [2]. '
         'Do not invent policy facts or use prior conversation as evidence.'
     )
 

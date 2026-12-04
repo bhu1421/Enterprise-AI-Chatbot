@@ -92,23 +92,25 @@ Each of the 100 generated responses was compared with the expected answer and th
 
 ### Environment prerequisites
 
-1. Deploy the ATLAS FastAPI application with the evaluated configuration: **Groq `openai/gpt-oss-120b`, SentenceTransformers `BAAI/bge-m3`, Pinecone top-K 5, `MIN_RELEVANCE=0.48`**. The deployment requires configured database, Pinecone, Groq and S3 access.
+1. For a new baseline, run ATLAS with the default **Groq `openai/gpt-oss-20b`**, `BAAI/bge-m3`, Pinecone top-K 5, and `MIN_RELEVANCE=0.48`. The evaluator defaults to expecting GPT-OSS-20B. For a new run using the original model configuration, set `GROQ_MODEL=openai/gpt-oss-120b` on the app and supply `--model openai/gpt-oss-120b` to the runner. The application requires PostgreSQL, Pinecone, Groq, and S3 access.
 2. Ingest all **seven** synthetic PDFs into the demo workspace, and verify that each document has status `ready`. Use the same access identity and document-level permissions used for the original tests. Avoid ingesting the answer-labeled evaluation CSV (it would leak ground truth).
 3. Run the commands below from the `evaluation/` directory. The URL `127.0.0.1:8000` assumes the evaluation runs on the EC2 host alongside the deployed backend.
+   CI deployments provide `APP_REVISION` automatically. For a local run, set it before starting the app or add `--revision <serving-git-sha>` to the evaluation command.
+   Create a benchmark member account with `python -m app.accounts benchmark`. The runner prompts for its password. Automation can set `ATLAS_USERNAME` and `ATLAS_PASSWORD` in the process environment.
 
 ```bash
 python3 atlas_evaluate.py \
   --csv ATLAS_100_Question_RAG_Evaluation.csv \
   --base-url http://127.0.0.1:8000 \
-  --split dev --sleep 15
+  --username benchmark --split dev --sleep 15
 
 python3 atlas_evaluate.py \
   --csv ATLAS_100_Question_RAG_Evaluation.csv \
   --base-url http://127.0.0.1:8000 \
-  --split test --sleep 15
+  --username benchmark --split test --sleep 15
 ```
 
-The runner generates timestamped CSV results and prints the JSON summary. Compare them with the **frozen original outputs** in `results/`. **Do not** expect byte-for-byte identical generated answers or latency from a non-deterministic hosted LLM or changing infrastructure. Preserve the exact model/configuration and commit hash for formal repeatability.
+New runs record the serving model, revision, and relevance cutoff in the JSON summary. The CSV records retrieved pages and answer citations separately. Compare candidate cutoffs on `dev`, then select a cutoff before evaluating on a fresh held-out question set. The original artifacts in `results/` document the archived GPT-OSS-120B run.
 
 ### Manual review procedure
 

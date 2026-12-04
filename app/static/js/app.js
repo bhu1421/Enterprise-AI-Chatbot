@@ -1,10 +1,12 @@
 
 const $ = id => document.getElementById(id);
+const isAdmin = document.body.dataset.admin === 'true';
+const conversationKey = `atlas_conversation_id:${document.body.dataset.account}`;
 
 // FIX 1: Let FastAPI generate the conversation UUID.
 // This works on both HTTP and HTTPS.
 let conversationId =
-    sessionStorage.getItem('atlas_conversation_id') || null;
+    sessionStorage.getItem(conversationKey) || null;
 
 const toast = msg => {
     const el = $('toast');
@@ -16,7 +18,7 @@ const toast = msg => {
 // FIX 2: New chat no longer calls crypto.randomUUID().
 $('newChat').onclick = () => {
     conversationId = null;
-    sessionStorage.removeItem('atlas_conversation_id');
+    sessionStorage.removeItem(conversationKey);
     $('messages').replaceChildren();
     $('welcome').classList.remove('hidden');
     toast('Started a new conversation');
@@ -30,6 +32,7 @@ const api = async (path, options = {}) => {
             ...(options.headers || {})
         }
     });
+    if (res.status === 401) window.location.replace('/');
     const raw = await res.text();
     let data = {};
     try { data = raw ? JSON.parse(raw) : {}; } catch (_) { /* show proxy/server text below */ }
@@ -38,6 +41,19 @@ const api = async (path, options = {}) => {
         throw Error(`HTTP ${res.status}${bodyMessage ? `: ${bodyMessage.slice(0, 220)}` : ` ${res.statusText}`}`);
     }
     return data;
+};
+
+$('signOut').onclick = async () => {
+    const button = $('signOut');
+    button.disabled = true;
+    try {
+        await api('/api/auth/logout', { method: 'POST' });
+        sessionStorage.removeItem(conversationKey);
+        window.location.replace('/');
+    } catch (err) {
+        toast(err.message);
+        button.disabled = false;
+    }
 };
 
 function view(name) {
@@ -179,7 +195,7 @@ $('chatForm').onsubmit = async e => {
             conversationId = r.conversation_id;
 
             sessionStorage.setItem(
-                'atlas_conversation_id',
+                conversationKey,
                 conversationId
             );
         }
@@ -262,7 +278,7 @@ async function loadDocs() {
                 }
             };
             row.append(icon, info, status);
-            row.append(remove);
+            if (d.can_delete) row.append(remove);
             root.append(row);
         }
     } catch (e) {
@@ -426,7 +442,7 @@ async function loadApprovals() {
             card.append(meta);
 
             if (
-                String(a.status).trim().toLowerCase() === 'pending'
+                isAdmin && String(a.status).trim().toLowerCase() === 'pending'
             ) {
                 const actions = document.createElement('div');
                 actions.className = 'approval-actions';
@@ -480,7 +496,7 @@ async function loadApprovals() {
 
                 card.append(actions);
 
-            } else {
+            } else if (a.status !== 'pending') {
                 const info = document.createElement('p');
 
                 const outcome = a.status === 'executed'

@@ -124,3 +124,31 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 -- Messages are indexed by ID in descending order.
 CREATE INDEX IF NOT EXISTS chat_messages_session_idx
     ON chat_messages(tenant_id, conversation_id, id DESC);
+
+-- Existing anonymous messages have no owner and stay outside account history.
+ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS owner_sub text;
+CREATE INDEX IF NOT EXISTS chat_messages_owner_idx
+    ON chat_messages(tenant_id, owner_sub, conversation_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS auth_users (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    username text NOT NULL UNIQUE,
+    password_salt bytea NOT NULL,
+    password_hash bytea NOT NULL,
+    is_admin boolean NOT NULL DEFAULT false,
+    enabled boolean NOT NULL DEFAULT true
+);
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    token_hash bytea PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_sessions_expiry_idx ON auth_sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS auth_attempts (
+    client_ip text PRIMARY KEY,
+    window_start timestamptz NOT NULL,
+    attempts integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_attempts_window_idx ON auth_attempts(window_start);

@@ -21,6 +21,8 @@ RUN pip install --no-cache-dir -r requirements.txt && \
 
 COPY app ./app
 COPY worker ./worker
+COPY infra ./infra
+COPY scripts/init_db.py ./scripts/init_db.py
 
 USER atlas
 

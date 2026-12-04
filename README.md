@@ -16,11 +16,9 @@
 
 **Atlas Enterprise AI** is a full-stack, educational enterprise knowledge assistant that answers natural-language questions over uploaded organizational documents using retrieval-augmented generation (RAG). It combines a FastAPI backend, LangGraph orchestration, Groq for answer generation, SentenceTransformers embeddings, Pinecone vector search, and PostgreSQL-backed conversation history with an HTML/CSS/JavaScript interface.
 
-**Live application:** [Open Atlas Enterprise AI](http://3.110.226.144:8000/)
-
 The project demonstrates how to connect document ingestion, grounded question answering, safety checks, human-in-the-loop (HITL) review, operational auditing, and observability into one AI application. It includes a Dockerfile and a GitHub Actions workflow that builds an image, pushes it to Amazon ECR, and deploys it to an EC2 self-hosted runner.
 
-> **Project status:** Teaching/reference implementation. It is **not production-secure as shipped**: the demo identity context is not a real authentication or authorization system, only document deletion approvals execute an action, and production-grade availability and rollback controls must be added separately.
+> **Project status:** Teaching/reference implementation with local accounts, one shared workspace, and separate administrator and member roles. Production deployment requires an HTTPS ingress and the operational controls described below.
 
 ## Key Features
 
@@ -109,8 +107,7 @@ Evaluated ATLAS on 100 synthetic enterprise questions using a
 The benchmark covers factual, paraphrased, scenario-based,
 cross-document, and unanswerable questions.
 
-The answer correctness score is based on a provisional rubric-based
-review. Held-out retrieval metrics reflect the original benchmark.
+These figures come from the archived GPT-OSS-120B run. The application defaults to GPT-OSS-20B, which requires its own benchmark. Answer correctness was scored in a provisional rubric-based review.
 
 [View Full Evaluation Report](evaluation/EVALUATION_REPORT.md)
 
@@ -245,6 +242,17 @@ python scripts/init_db.py
 
 Ensure your database is reachable and the schema is initialized before starting the application. This command is safe to rerun and applies the approval metadata migration used by approved document deletion. The Pinecone index can be created automatically by the indexing path if the configured account permits it.
 
+Create accounts from a terminal with database access. Each command prompts for a password with hidden input.
+
+```bash
+python -m app.accounts atlas-admin --admin
+python -m app.accounts atlas-member
+```
+
+Members can use chat, upload documents, request deletion of their own uploads, and view their own approval requests. Administrators can decide approvals and view workspace metrics. Existing workspace documents remain available to signed-in members. Chat history created before authentication has no account owner and is excluded from user history.
+
+For an existing deployment, run the schema initializer against the application database before starting the updated service. The container image includes the initializer, so it can run as a one-off command with the same runtime environment. Serve the app through HTTPS and configure Uvicorn to trust forwarded headers only from the ingress proxy. Plain HTTP sign-in is available on `localhost`, `127.0.0.1`, and `::1` for development.
+
 ### 6. Run FastAPI
 
 ```bash
@@ -340,11 +348,14 @@ Selected routes in the reference application:
 | `GET` | `/` | Web application |
 | `GET` | `/health/live` | Liveness check |
 | `GET` | `/health/ready` | Readiness check |
+| `POST` | `/api/auth/login` | Sign in with a JSON username and password |
+| `POST` | `/api/auth/logout` | Revoke the current session |
 | `POST` | `/api/documents/uploads` | Request document upload |
 | `POST` | `/api/documents/complete` | Complete upload and initiate processing |
 | `GET` | `/api/documents` | List documents |
 | `POST` | `/api/documents/{document_id}/delete-request` | Request approval to delete a document |
 | `POST` | `/api/chat` | Ask a question |
+| `GET` | `/api/chat/config` | Read the model, relevance cutoff, and deployed revision used for evaluation |
 | `GET` | `/api/conversations/{conversation_id}/messages` | Retrieve chat messages |
 | `POST` | `/api/feedback` | Submit answer feedback |
 | `GET` | `/api/approvals` | List approval requests |
@@ -352,7 +363,9 @@ Selected routes in the reference application:
 | `GET` | `/api/admin/metrics` | Application metrics |
 | `GET` | `/api/admin/guardrails` | Guardrail metrics |
 
-Endpoints may differ if your local project has been modified. The reference application does not implement real user authentication.
+Chat returns cited passages in `sources` and candidate document/page metadata in `retrieved_sources`. `no_evidence` means retrieval returned no usable candidates. `abstained` means the candidates did not produce an answer with valid citation markers.
+
+Workspace API requests require a valid session cookie. Login creates an eight-hour server-side session. The browser receives an HttpOnly, SameSite=Strict cookie with the Secure attribute on HTTPS. [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 
 ## Testing and Demo Scenarios
 
@@ -371,7 +384,7 @@ Run these checks against **fictional or approved test documents**. Validate not 
 
 This project intentionally prioritizes understandable implementation over production hardening. Before a public or enterprise rollout:
 
-- Implement authentication, tenant isolation, and server-side role-based authorization, particularly for admin and approval endpoints.
+- Connect an identity provider if enterprise SSO or MFA is required. Add tenant boundaries before serving multiple organizations.
 - Add HTTPS, an appropriate ingress/reverse proxy, rate limiting, and restricted security groups.
 - Use IAM roles and a managed secret store; never commit secrets or expose credentials in logs.
 - Isolate and protect the self-hosted runner; Docker access is effectively privileged host access.
@@ -410,7 +423,7 @@ Keep the documentation links aligned with the files included in your repository.
 
 ## Project Scope
 
-The project does **not** require Node.js, Kubernetes, Terraform, Amazon SQS, AWS RDS, or an MCP server. The reference application uses a demonstration principal rather than real authentication. Admin approval executes document deletion requests; other chat-triggered approvals remain decision records and do not execute arbitrary actions.
+The project does **not** require Node.js, Kubernetes, Terraform, Amazon SQS, AWS RDS, or an MCP server. Admin approval executes document deletion requests. Other chat-triggered approvals are stored as decision records.
 
 ## Contributing
 

@@ -1,25 +1,30 @@
 """Evaluate ATLAS end-to-end using the OrionVale 100-question ground truth.
 
-Uses only Python's standard library. Calls ATLAS's existing /api/documents and
-/api/chat endpoints. It never uploads, deletes, or modifies documents.
+Uses only Python's standard library. Reads the serving configuration and indexed
+document list, then calls /api/chat.
 
 Example:
     python atlas_evaluate.py --csv ATLAS_100_Question_RAG_Evaluation.csv \
-      --base-url http://127.0.0.1:8000 --split dev --limit 5
+      --base-url http://127.0.0.1:8000 --username benchmark --split dev --limit 5
 
 Note: the demo app does persist generated chat turns in PostgreSQL.
 """
 
 import argparse
 import csv
+import getpass
 import json
+import os
 import statistics
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import datetime, timezone
+from functools import partial
+from http.cookiejar import CookieJar
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 CODE_BY_FILE_PREFIX = {
     "01": "OV-CORP-001",
@@ -37,7 +42,7 @@ REQUIRED_CSV_COLUMNS = {
 }
 
 
-def api_request(base_url, route, payload=None, timeout=120):
+def api_request(base_url, route, payload=None, timeout=120, *, opener):
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = Request(
         base_url.rstrip("/") + route,
@@ -46,7 +51,7 @@ def api_request(base_url, route, payload=None, timeout=120):
         method="POST" if payload is not None else "GET",
     )
     try:
-        with urlopen(req, timeout=timeout) as response:
+        with opener.open(req, timeout=timeout) as response:
             return json.load(response)
     except HTTPError as exc:
         try:
@@ -91,12 +96,15 @@ def source_ref(source, doc_id_to_code):
 def main():
     ap = argparse.ArgumentParser(description="ATLAS RAG benchmark runner")
     ap.add_argument("--csv", required=True, help="Path to downloaded 100-question CSV")
-    ap.add_argument("--base-url", required=True, help="ATLAS URL, for example http://IP:8000")
+    ap.add_argument("--base-url", required=True, help="ATLAS HTTPS URL or a local loopback URL")
+    ap.add_argument("--username", default=os.getenv("ATLAS_USERNAME"), help="Atlas account (or set ATLAS_USERNAME)")
     ap.add_argument("--split", choices=("dev", "test", "all"), default="dev")
     ap.add_argument("--limit", type=int, default=0, help="Run only first N questions (0 = entire split)")
     ap.add_argument("--sleep", type=float, default=1.5, help="Seconds between calls to reduce rate limiting")
     ap.add_argument("--timeout", type=int, default=120, help="Seconds to wait for each chat response")
     ap.add_argument("--output", help="Results CSV path (generated automatically if omitted)")
+    ap.add_argument("--model", default="openai/gpt-oss-20b", help="Expected model on the ATLAS server")
+    ap.add_argument("--revision", help="Serving Git commit for local runs without APP_REVISION")
     args = ap.parse_args()
 
     if args.limit < 0 or args.sleep < 0:
@@ -118,8 +126,26 @@ def main():
     if not selected:
         ap.error("No matching evaluation questions")
 
+    url = urlsplit(args.base_url)
+    if url.scheme != "https" and (url.scheme != "http" or url.hostname not in {"localhost", "127.0.0.1", "::1"}):
+        ap.error("Use HTTPS to sign in or run the evaluator against a local loopback URL")
+    if not args.username:
+        ap.error("Provide --username or set ATLAS_USERNAME")
+    password = os.getenv("ATLAS_PASSWORD") or getpass.getpass("Atlas password: ")
+    request = partial(api_request, args.base_url, opener=build_opener(HTTPCookieProcessor(CookieJar())))
+    request("/api/auth/login", {"username": args.username, "password": password}, args.timeout)
+
+    config = request("/api/chat/config", timeout=args.timeout)
+    if config["model"] != args.model:
+        ap.error(f"Expected model {args.model}, but the server uses {config['model']}")
+    revision = config.get("revision") or args.revision
+    if not revision:
+        ap.error("Set APP_REVISION on the server or provide its Git commit with --revision")
+    if args.revision and args.revision != revision:
+        ap.error(f"Expected revision {args.revision}, but the server reports {revision}")
+
     print("Checking indexed documents in ATLAS...")
-    documents = api_request(args.base_url, "/api/documents").get("documents", [])
+    documents = request("/api/documents").get("documents", [])
     ready = [d for d in documents if d.get("status") == "ready"]
     doc_id_to_code = {}
     counts = Counter()
@@ -151,6 +177,7 @@ def main():
     hits = 0
     per_question_recalls = []
     no_evidence_negative = 0
+    abstained_negative = 0
     negative_seen = 0
     latencies = []
     failed_calls = 0
@@ -163,7 +190,7 @@ def main():
         response = {}
         try:
             # No conversation_id: each question is independent and receives a fresh chat session.
-            response = api_request(args.base_url, "/api/chat", {"question": row["question"]}, args.timeout)
+            response = request("/api/chat", {"question": row["question"]}, args.timeout)
         except Exception as exc:
             error = str(exc)
             failed_calls += 1
@@ -172,7 +199,9 @@ def main():
         if not error:
             latencies.append(elapsed)
         sources = response.get("sources", []) or []
-        retrieved = {source_ref(src, doc_id_to_code) for src in sources}
+        retrieved_sources = response.get("retrieved_sources", []) or []
+        retrieved = {source_ref(src, doc_id_to_code) for src in retrieved_sources}
+        cited = {source_ref(src, doc_id_to_code) for src in sources}
         matched = gold & retrieved
         question_hit = int(bool(matched)) if is_answerable and gold and not error else 0
         question_recall = len(matched) / len(gold) if is_answerable and gold and not error else 0.0
@@ -183,6 +212,7 @@ def main():
         else:
             negative_seen += 1
             no_evidence_negative += int(not error and response.get("status") == "no_evidence")
+            abstained_negative += int(not error and response.get("status") == "abstained")
 
         result = {
             "question_id": row["question_id"],
@@ -193,9 +223,11 @@ def main():
             "answerable": row["answerable"],
             "gold_references": row["gold_references"],
             "retrieved_references": "|".join(sorted(retrieved)),
+            "cited_references": "|".join(sorted(cited)),
             "hit_at_5": question_hit if is_answerable else "",
             "recall_at_5": f"{question_recall:.3f}" if is_answerable else "",
-            "source_count": len(sources),
+            "source_count": len(retrieved_sources),
+            "citation_count": len(sources),
             "status": response.get("status", ""),
             "answer": response.get("answer", ""),
             "latency_seconds": elapsed,
@@ -218,6 +250,9 @@ def main():
 
     summary = {
         "split": args.split,
+        "model": config["model"],
+        "revision": revision,
+        "min_relevance": config["min_relevance"],
         "questions_run": len(results),
         "failed_api_calls": failed_calls,
         "answerable_questions": answerable_seen,
@@ -225,15 +260,16 @@ def main():
         "macro_recall_at_5_percent": round(100 * statistics.mean(per_question_recalls), 2) if per_question_recalls else None,
         "unanswerable_questions": negative_seen,
         "strict_no_evidence_percent": round(100 * no_evidence_negative / negative_seen, 2) if negative_seen else None,
+        "abstention_percent": round(100 * (no_evidence_negative + abstained_negative) / negative_seen, 2) if negative_seen else None,
         "median_end_to_end_latency_s": round(statistics.median(latencies), 3) if latencies else None,
         "p95_end_to_end_latency_s": round(sorted(latencies)[max(0, int(0.95 * len(latencies) + 0.9999) - 1)], 3) if latencies else None,
         "results_csv": str(output_path),
         "notes": [
-            "Retrieval metrics evaluate citations returned by the deployed RAG path after relevance filtering.",
+            "Retrieval metrics use candidate passages after relevance filtering. Answer citations are recorded separately.",
             "Gold labels are document:page; not chunk-level identifiers.",
             "For multi-source questions, macro Recall@5 measures the fraction of pages found.",
             "Answer correctness and faithfulness require human review of the results CSV.",
-            "No-evidence rate is a conservative metric, not a complete measure of appropriate abstention.",
+            "Abstention rate counts no_evidence and abstained statuses for unanswerable questions.",
             "Any API errors make the run unsuitable for a final resume performance claim.",
         ],
     }

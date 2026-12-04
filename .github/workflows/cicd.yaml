@@ -142,6 +142,7 @@ jobs:
             --name atlas-enterprise-ai \
             --restart unless-stopped \
             --env-file /opt/atlas/.env \
+            -e APP_REVISION="$GITHUB_SHA" \
             -e HF_HOME=/home/atlas/.cache/huggingface \
             --mount type=bind,src=/opt/atlas/hf-cache,dst=/home/atlas/.cache/huggingface \
             -p 8000:8000 \

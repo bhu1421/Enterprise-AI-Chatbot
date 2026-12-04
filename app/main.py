@@ -9,7 +9,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from app.observability import initialize
-from app.demo_context import principal, Principal
+from app.auth import admin_principal, optional_principal, principal, Principal, router as auth_router
 from app.aws import client
 from app.config import settings
 from app.vector import delete_document as delete_vectors
@@ -24,6 +24,7 @@ initialize()
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(title="Atlas Enterprise RAG", docs_url="/api/docs")
+app.include_router(auth_router)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 templates = Jinja2Templates(directory=BASE / "templates")
 log = logging.getLogger(__name__)
@@ -44,15 +45,20 @@ class Feedback(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
+@app.middleware("http")
+async def prevent_private_caching(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request):
+def home(request: Request, user: Principal | None = Depends(optional_principal)):
     return templates.TemplateResponse(
-        "index.html",
-        {
-            "request": request,
-            "region": settings().aws_region,
-            "mode": "single-workspace demo",
-        },
+        request,
+        "index.html" if user else "login.html",
+        {"user": user},
     )
 
 
@@ -65,7 +71,7 @@ def live():
 def ready():
     try:
         with connection() as conn:
-            conn.execute("SELECT 1").fetchone()
+            conn.execute("SELECT id FROM auth_users LIMIT 0")
         return {"status": "ready"}
     except Exception as exc:
         raise HTTPException(503, "Database unavailable") from exc
@@ -121,8 +127,9 @@ class CompleteUpload(BaseModel):
 def complete_upload(body: CompleteUpload, p: Principal = Depends(principal)):
     with connection() as conn:
         row = conn.execute(
-            """SELECT s3_key,status FROM documents WHERE id=%s AND tenant_id=%s""",
-            (body.document_id, p.tenant),
+            """SELECT s3_key,status FROM documents WHERE id=%s AND tenant_id=%s
+               AND (%s OR owner_sub=%s)""",
+            (body.document_id, p.tenant, p.admin, p.subject),
         ).fetchone()
     if not row:
         raise HTTPException(404, "Document not found")
@@ -143,10 +150,11 @@ def complete_upload(body: CompleteUpload, p: Principal = Depends(principal)):
 def documents(p: Principal = Depends(principal)):
     with connection() as conn:
         rows = conn.execute(
-            """SELECT id,title,status,current_version,created_at,allowed_groups FROM documents
+            """SELECT id,title,status,current_version,created_at,allowed_groups,
+                      (%s OR owner_sub=%s) AS can_delete FROM documents
             WHERE tenant_id=%s AND (allowed_groups && %s::text[] OR owner_sub=%s)
             ORDER BY created_at DESC LIMIT 100""",
-            (p.tenant, list(p.groups), p.subject),
+            (p.admin, p.subject, p.tenant, list(p.groups), p.subject),
         ).fetchall()
     return {"documents": rows}
 
@@ -227,6 +235,16 @@ def request_document_deletion(
     return {"approval_id": str(approval["id"]), "status": "pending"}
 
 
+@app.get("/api/chat/config")
+def chat_config(p: Principal = Depends(principal)):
+    config = settings()
+    return {
+        "model": config.groq_model,
+        "min_relevance": config.min_relevance,
+        "revision": config.app_revision or None,
+    }
+
+
 @app.post("/api/chat")
 def ask(body: Ask, p: Principal = Depends(principal)):
     if not settings().groq_api_key:
@@ -266,6 +284,7 @@ def ask(body: Ask, p: Principal = Depends(principal)):
         return {
             "answer": "This request requires administrator approval before any action. Open the Approvals tab to review it.",
             "sources": [],
+            "retrieved_sources": [],
             "status": "pending_approval",
             "approval_id": str(row["id"]),
         }
@@ -273,19 +292,16 @@ def ask(body: Ask, p: Principal = Depends(principal)):
     conversation_id = body.conversation_id or uuid.uuid4()
 
     try:
-        prior = history(p.tenant, conversation_id)
+        prior = history(p.tenant, p.subject, conversation_id)
         result = chat(p, body.question, prior)
-        save_turn(p.tenant, conversation_id, body.question, result["answer"])
+        save_turn(p.tenant, p.subject, conversation_id, body.question, result["answer"])
     except Exception as exc:
         log.exception("Chat request failed")
         raise HTTPException(
             502,
             "Chat backend failed. Check the application logs for the failing dependency.",
         ) from exc
-    if (
-        result.get("answer")
-        == "The response was blocked by the sensitive-data output guardrail."
-    ):
+    if result["status"] == "guardrail_blocked":
         with connection() as conn:
             audit(
                 conn,
@@ -294,8 +310,6 @@ def ask(body: Ask, p: Principal = Depends(principal)):
                 "guardrail_output_blocked",
                 {"conversation_id": str(conversation_id)},
             )
-        result["status"] = "guardrail_blocked"
-        result["sources"] = []
     return {**result, "conversation_id": str(conversation_id)}
 
 
@@ -305,7 +319,7 @@ def conversation_messages(
 ):
     return {
         "conversation_id": str(conversation_id),
-        "messages": list_messages(p.tenant, conversation_id),
+        "messages": list_messages(p.tenant, p.subject, conversation_id),
     }
 
 
@@ -320,7 +334,7 @@ def feedback(body: Feedback, p: Principal = Depends(principal)):
 
 
 @app.get("/api/admin/metrics")
-def metrics(p: Principal = Depends(principal)):
+def metrics(p: Principal = Depends(admin_principal)):
     with connection() as conn:
         docs = conn.execute(
             "SELECT status,count(*) AS total FROM documents WHERE tenant_id=%s GROUP BY status",
@@ -340,22 +354,25 @@ class ApprovalDecision(BaseModel):
 
 @app.get("/api/approvals")
 def list_approvals(p: Principal = Depends(principal)):
-    if not p.admin:
-        raise HTTPException(403, "Admin only")
     with connection() as conn:
         rows = conn.execute(
-            "SELECT id,requester,question,action,document_id,status,reviewer,created_at,reviewed_at FROM approvals WHERE tenant_id=%s ORDER BY created_at DESC LIMIT 100",
-            (p.tenant,),
+            """SELECT a.id, COALESCE(requester.username, a.requester) AS requester, a.question,
+                      a.action, a.document_id, a.status, COALESCE(reviewer.username, a.reviewer) AS reviewer,
+                      a.created_at, a.reviewed_at
+               FROM approvals a
+               LEFT JOIN auth_users requester ON requester.id::text = a.requester
+               LEFT JOIN auth_users reviewer ON reviewer.id::text = a.reviewer
+               WHERE a.tenant_id=%s AND (%s OR a.requester=%s)
+               ORDER BY a.created_at DESC LIMIT 100""",
+            (p.tenant, p.admin, p.subject),
         ).fetchall()
     return {"approvals": rows}
 
 
 @app.post("/api/approvals/{approval_id}/decision")
 def decide(
-    approval_id: uuid.UUID, body: ApprovalDecision, p: Principal = Depends(principal)
+    approval_id: uuid.UUID, body: ApprovalDecision, p: Principal = Depends(admin_principal)
 ):
-    if not p.admin:
-        raise HTTPException(403, "Admin only")
     with connection() as conn:
         row = conn.execute(
             "SELECT id,action,document_id FROM approvals WHERE id=%s AND tenant_id=%s AND status='pending' FOR UPDATE",
@@ -419,9 +436,7 @@ def decide(
 
 
 @app.get("/api/admin/guardrails")
-def guardrail_metrics(p: Principal = Depends(principal)):
-    if not p.admin:
-        raise HTTPException(403, "Admin only")
+def guardrail_metrics(p: Principal = Depends(admin_principal)):
     with connection() as conn:
         rows = conn.execute(
             """SELECT action,count(*) AS total FROM audit_events
