@@ -3,10 +3,11 @@ const $ = id => document.getElementById(id);
 const isAdmin = document.body.dataset.admin === 'true';
 const conversationKey = `atlas_conversation_id:${document.body.dataset.account}`;
 
-// FIX 1: Let FastAPI generate the conversation UUID.
-// This works on both HTTP and HTTPS.
-let conversationId =
-    sessionStorage.getItem(conversationKey) || null;
+let conversationId = null;
+let chatRevision = 0;
+let messagesBefore = null;
+let conversationsBefore = null;
+let historyRequest = 0;
 
 const toast = msg => {
     const el = $('toast');
@@ -15,12 +16,27 @@ const toast = msg => {
     setTimeout(() => el.style.display = 'none', 4000);
 };
 
-// FIX 2: New chat no longer calls crypto.randomUUID().
-$('newChat').onclick = () => {
-    conversationId = null;
-    sessionStorage.removeItem(conversationKey);
+function rememberConversation(id) {
+    conversationId = id;
+    if (id) sessionStorage.setItem(conversationKey, id);
+    else sessionStorage.removeItem(conversationKey);
+}
+
+function clearConversation() {
+    chatRevision += 1;
+    rememberConversation(null);
+    messagesBefore = null;
+    $('olderMessages').hidden = true;
+    $('olderMessages').disabled = false;
+    $('sendChat').disabled = false;
+    $('question').value = '';
     $('messages').replaceChildren();
     $('welcome').classList.remove('hidden');
+}
+
+$('newChat').onclick = () => {
+    clearConversation();
+    $('question').focus();
     toast('Started a new conversation');
 };
 
@@ -57,15 +73,17 @@ $('signOut').onclick = async () => {
 };
 
 function view(name) {
-    ['chat', 'docs', 'approval', 'admin', 'members'].forEach(x => {
+    ['chat', 'history', 'profile', 'docs', 'approval', 'admin', 'members'].forEach(x => {
         $(x + 'View')?.classList.toggle('hidden', x !== name);
         $(x + 'Tab')?.classList.toggle('active', x === name);
     });
 
     $('heading').textContent = {
         chat: 'Knowledge chat',
+        history: 'Chat history',
+        profile: 'Profile',
         docs: 'Documents',
-        approval: 'Approvals',
+        approval: 'Review queue',
         admin: 'Workspace metrics',
         members: 'Members'
     }[name];
@@ -73,18 +91,33 @@ function view(name) {
     if (name === 'docs') loadDocs();
     if (name === 'admin') loadMetrics();
     if (name === 'approval') loadApprovals();
+    if (name === 'history') loadConversations();
 }
 
 $('chatTab').onclick = () => view('chat');
 $('brandHome').onclick = e => { e.preventDefault(); view('chat'); };
-$('docsTab').onclick = () => view('docs');
-$('adminTab').onclick = () => view('admin');
-$('refreshDocs').onclick = loadDocs;
-$('refreshMetrics').onclick = loadMetrics;
+$('moreConversations').onclick = () => loadConversations(conversationsBefore);
+
+if (!isAdmin) {
+    $('historyTab').onclick = () => view('history');
+    $('profileTab').onclick = () => view('profile');
+}
 
 if (isAdmin) {
+    $('openChatHistory').onclick = () => view('history');
+    $('docsTab').onclick = () => view('docs');
+    $('adminTab').onclick = () => view('admin');
+    $('refreshDocs').onclick = loadDocs;
+    $('refreshMetrics').onclick = loadMetrics;
     $('approvalTab').onclick = () => view('approval');
     $('refreshApprovals').onclick = loadApprovals;
+    $('documentStatusFilter').addEventListener('change', loadDocs);
+    $('file').addEventListener('change', event => {
+        const file = event.target.files[0];
+        const label = event.target.closest('.file-picker');
+        if (file) label.firstChild.textContent = file.name;
+    });
+    $('uploadForm').onsubmit = uploadDocument;
     $('membersTab').onclick = () => view('members');
     $('memberForm').onsubmit = async event => {
         event.preventDefault();
@@ -110,7 +143,7 @@ if (isAdmin) {
     };
 }
 
-function addMessage(content, kind, sources = []) {
+function addMessage(content, kind, sources = [], target = $('messages')) {
     $('welcome').classList.add('hidden');
     const el = document.createElement('div');
     el.className = 'message ' + kind;
@@ -186,27 +219,121 @@ function addMessage(content, kind, sources = []) {
         el.append(feedback);
     }
 
-    $('messages').append(el);
-
-    $('messages').scrollTo({
-        top: $('messages').scrollHeight,
-        behavior: 'smooth'
-    });
+    target.append(el);
+    if (target === $('messages')) target.scrollTo({ top: target.scrollHeight, behavior: 'smooth' });
+    return el;
 }
+
+async function loadConversations(before = null) {
+    const request = ++historyRequest;
+    const list = $('conversationList');
+    const status = $('historyStatus');
+    const more = $('moreConversations');
+    if (before === null) {
+        conversationsBefore = null;
+        list.replaceChildren();
+        more.hidden = true;
+    }
+    status.textContent = 'Loading conversations…';
+    more.disabled = true;
+    try {
+        const page = await api(`/api/conversations${before ? `?before=${encodeURIComponent(before)}` : ''}`);
+        if (request !== historyRequest) return;
+
+        for (const item of page.conversations) {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'conversation-row';
+            row.onclick = () => openConversation(item.conversation_id);
+            const title = document.createElement('strong');
+            title.textContent = item.title;
+            const updated = document.createElement('time');
+            updated.dateTime = item.updated_at;
+            updated.textContent = new Date(item.updated_at).toLocaleDateString();
+            row.append(title, updated);
+            list.append(row);
+        }
+        conversationsBefore = page.next_before;
+        status.textContent = list.childElementCount ? '' : 'No saved conversations yet.';
+    } catch (error) {
+        if (request === historyRequest) status.textContent = error.message;
+    } finally {
+        if (request === historyRequest) {
+            more.disabled = false;
+            more.hidden = conversationsBefore === null;
+        }
+    }
+}
+
+function addHistoryMessages(rows) {
+    const fragment = document.createDocumentFragment();
+    for (const row of rows) addMessage(row.content, row.role, [], fragment);
+    return fragment;
+}
+
+async function openConversation(id) {
+    clearConversation();
+    const revision = chatRevision;
+    view('chat');
+    $('sendChat').disabled = true;
+    const loading = addMessage('Loading conversation…', 'assistant');
+    try {
+        const page = await api(`/api/conversations/${encodeURIComponent(id)}/messages`);
+        if (revision !== chatRevision) return;
+        if (!page.messages.length) throw Error('This conversation has no saved messages.');
+
+        const messages = $('messages');
+        messages.replaceChildren(addHistoryMessages(page.messages));
+        messages.scrollTop = messages.scrollHeight;
+        rememberConversation(id);
+        messagesBefore = page.next_before;
+        $('olderMessages').hidden = messagesBefore === null;
+    } catch (error) {
+        if (revision !== chatRevision) return;
+        loading.remove();
+        $('welcome').classList.remove('hidden');
+        toast(error.message);
+    } finally {
+        if (revision === chatRevision) $('sendChat').disabled = false;
+    }
+}
+
+$('olderMessages').onclick = async () => {
+    if (!conversationId || !messagesBefore) return;
+    const revision = chatRevision;
+    const button = $('olderMessages');
+    button.disabled = true;
+    try {
+        const page = await api(`/api/conversations/${encodeURIComponent(conversationId)}/messages?before=${encodeURIComponent(messagesBefore)}`);
+        if (revision !== chatRevision) return;
+
+        const messages = $('messages');
+        const height = messages.scrollHeight;
+        const top = messages.scrollTop;
+        messages.prepend(addHistoryMessages(page.messages));
+        messages.scrollTop = top + messages.scrollHeight - height;
+        messagesBefore = page.next_before;
+        button.hidden = messagesBefore === null;
+    } catch (error) {
+        if (revision === chatRevision) toast(error.message);
+    } finally {
+        if (revision === chatRevision) button.disabled = false;
+    }
+};
 
 // CHAT
 $('chatForm').onsubmit = async e => {
     e.preventDefault();
 
     const q = $('question').value.trim();
-    if (!q) return;
+    if (!q || $('sendChat').disabled) return;
 
+    const revision = chatRevision;
+    $('sendChat').disabled = true;
     addMessage(q, 'user');
     $('question').value = '';
 
-    addMessage('Searching approved documents...', 'assistant');
-
-    const loading = $('messages').lastElementChild;
+    const loading = addMessage('Searching approved documents...', 'assistant');
 
     try {
         const r = await api('/api/chat', {
@@ -217,15 +344,8 @@ $('chatForm').onsubmit = async e => {
             })
         });
 
-        // FIX 3: Store the UUID returned by FastAPI.
-        if (r.conversation_id) {
-            conversationId = r.conversation_id;
-
-            sessionStorage.setItem(
-                conversationKey,
-                conversationId
-            );
-        }
+        if (revision !== chatRevision) return;
+        if (r.conversation_id && r.status !== 'guardrail_blocked') rememberConversation(r.conversation_id);
 
         loading.remove();
         addMessage(r.answer, 'assistant', r.sources || []);
@@ -239,10 +359,14 @@ $('chatForm').onsubmit = async e => {
             $('messages').lastElementChild.append(btn);
         }
     } catch (err) {
-        loading.textContent = err.message;
-        console.error('Chat request failed:', err);
+        if (revision === chatRevision) loading.textContent = err.message;
+    } finally {
+        if (revision === chatRevision) $('sendChat').disabled = false;
     }
 };
+
+const lastConversation = sessionStorage.getItem(conversationKey);
+if (lastConversation) openConversation(lastConversation);
 
 // Suggested questions
 document.querySelectorAll('[data-q]').forEach(b => {
@@ -313,14 +437,6 @@ async function loadDocs() {
     }
 }
 
-$('documentStatusFilter').addEventListener('change', loadDocs);
-
-document.querySelector('#file').addEventListener('change', e => {
-    const file = e.target.files[0];
-    const label = e.target.closest('.file-picker');
-    if (file) label.firstChild.textContent = file.name;
-});
-
 // METRICS
 async function loadMetrics() {
     try {
@@ -365,7 +481,7 @@ async function loadMetrics() {
 }
 
 // DOCUMENT UPLOAD
-$('uploadForm').onsubmit = async e => {
+async function uploadDocument(e) {
     e.preventDefault();
     const f = $('file').files[0];
     if (!f) return;
@@ -412,7 +528,7 @@ $('uploadForm').onsubmit = async e => {
     } finally {
         submit.disabled = false;
     }
-};
+}
 
 // APPROVALS
 async function loadApprovals() {

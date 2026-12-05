@@ -2,7 +2,7 @@ import re
 import logging
 import uuid
 from pathlib import Path
-from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi import FastAPI, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -16,7 +16,7 @@ from app.vector import delete_document as delete_vectors
 from app.db import connection, audit
 from app.rag import chat
 from app.guardrails import GuardrailBlocked, GuardrailUnavailable, require_safe
-from app.memory import history, save_turn, list_messages
+from app.memory import history, list_conversations, list_messages, save_turn
 from worker.ingest import process_s3_key
 
 initialize()
@@ -78,7 +78,7 @@ def ready():
 
 
 @app.post("/api/documents/uploads")
-def create_upload(body: Upload, p: Principal = Depends(principal)):
+def create_upload(body: Upload, p: Principal = Depends(admin_principal)):
     suffix = Path(body.filename).suffix.lower()
     if suffix not in {".pdf", ".docx", ".txt", ".md"}:
         raise HTTPException(400, "Allowed types: PDF, DOCX, TXT, MD")
@@ -124,12 +124,11 @@ class CompleteUpload(BaseModel):
 
 
 @app.post("/api/documents/complete")
-def complete_upload(body: CompleteUpload, p: Principal = Depends(principal)):
+def complete_upload(body: CompleteUpload, p: Principal = Depends(admin_principal)):
     with connection() as conn:
         row = conn.execute(
-            """SELECT s3_key,status FROM documents WHERE id=%s AND tenant_id=%s
-               AND (%s OR owner_sub=%s)""",
-            (body.document_id, p.tenant, p.admin, p.subject),
+            "SELECT s3_key,status FROM documents WHERE id=%s AND tenant_id=%s",
+            (body.document_id, p.tenant),
         ).fetchone()
     if not row:
         raise HTTPException(404, "Document not found")
@@ -151,10 +150,12 @@ def documents(p: Principal = Depends(principal)):
     with connection() as conn:
         rows = conn.execute(
             """SELECT id,title,status,current_version,created_at,allowed_groups,
-                      (%s OR owner_sub=%s) AS can_delete FROM documents
-            WHERE tenant_id=%s AND (allowed_groups && %s::text[] OR owner_sub=%s)
+                      %s::boolean AS can_delete FROM documents
+            WHERE tenant_id=%s AND (
+                %s OR (status='ready' AND (allowed_groups && %s::text[] OR owner_sub=%s))
+            )
             ORDER BY created_at DESC LIMIT 100""",
-            (p.admin, p.subject, p.tenant, list(p.groups), p.subject),
+            (p.admin, p.tenant, p.admin, list(p.groups), p.subject),
         ).fetchall()
     return {"documents": rows}
 
@@ -189,20 +190,16 @@ def _delete_document_data(document_id, tenant, actor):
 
 @app.post("/api/documents/{document_id}/delete-request")
 def request_document_deletion(
-    document_id: uuid.UUID, p: Principal = Depends(principal)
+    document_id: uuid.UUID, p: Principal = Depends(admin_principal)
 ):
     with connection() as conn:
         doc = conn.execute(
-            """SELECT id,title,owner_sub,status FROM documents
+            """SELECT id,title,status FROM documents
             WHERE id=%s AND tenant_id=%s FOR UPDATE""",
             (document_id, p.tenant),
         ).fetchone()
         if not doc:
             raise HTTPException(404, "Document not found")
-        if not p.admin and doc["owner_sub"] != p.subject:
-            raise HTTPException(
-                403, "Only the document owner or an administrator can request deletion"
-            )
         if doc["status"] == "processing":
             raise HTTPException(
                 409, "Wait for document processing to finish before requesting deletion"
@@ -325,13 +322,23 @@ def ask(body: Ask, p: Principal = Depends(principal)):
     return {**result, "conversation_id": str(conversation_id)}
 
 
+@app.get("/api/conversations")
+def conversations(
+    before: int | None = Query(default=None, ge=1, le=2**63 - 1),
+    p: Principal = Depends(principal),
+):
+    return list_conversations(p.tenant, p.subject, before)
+
+
 @app.get("/api/conversations/{conversation_id}/messages")
 def conversation_messages(
-    conversation_id: uuid.UUID, p: Principal = Depends(principal)
+    conversation_id: uuid.UUID,
+    before: int | None = Query(default=None, ge=1, le=2**63 - 1),
+    p: Principal = Depends(principal),
 ):
     return {
         "conversation_id": str(conversation_id),
-        "messages": list_messages(p.tenant, p.subject, conversation_id),
+        **list_messages(p.tenant, p.subject, conversation_id, before),
     }
 
 

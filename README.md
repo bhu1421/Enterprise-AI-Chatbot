@@ -254,7 +254,7 @@ Sign in as an administrator and use **Members** to create regular accounts. A te
 
 To reset an existing account’s password and revoke its sessions, run `python -m app.accounts atlas-admin --reset-password`. Use the account's actual username in place of `atlas-admin` if it differs.
 
-Members can use chat, upload documents, and request deletion of their own uploads. Administrators can view and decide approval requests and view workspace metrics. Existing workspace documents remain available to signed-in members. Chat history created before authentication has no account owner and is excluded from user history.
+Members can use Knowledge Chat, reopen their own conversations from Chat History, view their Profile, and submit answer feedback. Administrators manage workspace documents, create member accounts, use the Review Queue, and view workspace metrics. Admins can open their own Chat History from the chat toolbar. The document-list API gives members read-only access to ready documents they are authorized to use. Chat history created before authentication has no account owner and is excluded from user history.
 
 For an existing deployment, run the schema initializer against the application database before starting the updated service. The container image includes the initializer, so it can run as a one-off command with the same runtime environment. Serve the app through HTTPS and configure Uvicorn to trust forwarded headers only from the ingress proxy. Plain HTTP sign-in is available on `localhost`, `127.0.0.1`, and `::1` for development.
 
@@ -356,13 +356,14 @@ Selected routes in the reference application:
 | `POST` | `/api/auth/login` | Sign in with a JSON username and password |
 | `POST` | `/api/auth/logout` | Revoke the current session |
 | `POST` | `/api/auth/members` | Create a regular member from an administrator session |
-| `POST` | `/api/documents/uploads` | Request document upload |
-| `POST` | `/api/documents/complete` | Complete upload and initiate processing |
-| `GET` | `/api/documents` | List documents |
-| `POST` | `/api/documents/{document_id}/delete-request` | Request approval to delete a document |
+| `POST` | `/api/documents/uploads` | Request a document upload as an administrator |
+| `POST` | `/api/documents/complete` | Complete upload and initiate processing as an administrator |
+| `GET` | `/api/documents` | List workspace documents for administrators and accessible ready documents for members |
+| `POST` | `/api/documents/{document_id}/delete-request` | Request approval to delete a document as an administrator |
 | `POST` | `/api/chat` | Ask a question |
 | `GET` | `/api/chat/config` | Read the model, relevance cutoff, and deployed revision used for evaluation |
-| `GET` | `/api/conversations/{conversation_id}/messages` | Retrieve chat messages |
+| `GET` | `/api/conversations` | List the signed-in user's conversations with optional `before` pagination |
+| `GET` | `/api/conversations/{conversation_id}/messages` | Retrieve the latest messages in an owned conversation, or older messages with `before` |
 | `POST` | `/api/feedback` | Submit answer feedback |
 | `GET` | `/api/approvals` | List approval requests as an administrator |
 | `POST` | `/api/approvals/{approval_id}/decision` | Approve or reject as an administrator. Approved document deletions are executed. |

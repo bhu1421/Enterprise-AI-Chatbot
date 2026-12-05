@@ -69,6 +69,10 @@ button { cursor: pointer; }
 .login-card [role="alert"] { margin: 0; color: #9b2530; }
 .chat-view { display: flex; height: calc(100dvh - 68px); min-height: 540px; flex-direction: column; padding: 25px 0 0; }
 .chat-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 3px 17px; }
+.chat-toolbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.older-messages { align-self: center; margin-top: 10px; }
+.older-messages[hidden],#moreConversations[hidden] { display: none; }
+.send-button:disabled { opacity: .55; cursor: default; }
 .view-subtitle { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
 .chat-card { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; border: 1px solid #e4e9e4; border-radius: 17px; background: var(--surface); box-shadow: 0 8px 26px #273b2c08; }
 .welcome { flex: 0 0 auto; padding: clamp(28px, 6vh, 64px) 20px 23px; text-align: center; }
@@ -107,6 +111,16 @@ button { cursor: pointer; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 23px; }
 .page-heading h1 { margin-top: 8px; }
 .content-card { border: 1px solid #e3e9e3; border-radius: 14px; background: #fff; box-shadow: 0 5px 20px #253a2b06; }
+.history-card,.profile-card { padding: clamp(14px, 3vw, 24px); }
+.history-status { margin: 0; color: var(--muted); font-size: 13px; }
+.conversation-list { display: grid; gap: 8px; }
+.conversation-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 16px; width: 100%; padding: 12px; text-align: left; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--canvas); }
+.conversation-row:hover { border-color: var(--green); }
+.conversation-row time,.profile-card dt { color: var(--muted); font-size: 12px; }
+#moreConversations { margin-top: 12px; }
+.profile-card { max-width: 430px; }
+.profile-card dl { margin: 0 0 18px; }
+.profile-card dd { margin: 4px 0 0; overflow-wrap: anywhere; }
 .member-card { display: grid; gap: 9px; width: min(100%, 430px); padding: 24px; }
 .member-card label { font-size: 13px; font-weight: 600; }
 .member-card input { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--canvas); }
