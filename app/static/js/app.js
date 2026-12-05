@@ -57,16 +57,17 @@ $('signOut').onclick = async () => {
 };
 
 function view(name) {
-    ['chat', 'docs', 'approval', 'admin'].forEach(x => {
-        $(x + 'View').classList.toggle('hidden', x !== name);
-        $(x + 'Tab').classList.toggle('active', x === name);
+    ['chat', 'docs', 'approval', 'admin', 'members'].forEach(x => {
+        $(x + 'View')?.classList.toggle('hidden', x !== name);
+        $(x + 'Tab')?.classList.toggle('active', x === name);
     });
 
     $('heading').textContent = {
         chat: 'Knowledge chat',
         docs: 'Documents',
         approval: 'Approvals',
-        admin: 'Workspace metrics'
+        admin: 'Workspace metrics',
+        members: 'Members'
     }[name];
 
     if (name === 'docs') loadDocs();
@@ -78,10 +79,36 @@ $('chatTab').onclick = () => view('chat');
 $('brandHome').onclick = e => { e.preventDefault(); view('chat'); };
 $('docsTab').onclick = () => view('docs');
 $('adminTab').onclick = () => view('admin');
-$('approvalTab').onclick = () => view('approval');
-$('refreshApprovals').onclick = loadApprovals;
 $('refreshDocs').onclick = loadDocs;
 $('refreshMetrics').onclick = loadMetrics;
+
+if (isAdmin) {
+    $('approvalTab').onclick = () => view('approval');
+    $('refreshApprovals').onclick = loadApprovals;
+    $('membersTab').onclick = () => view('members');
+    $('memberForm').onsubmit = async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const button = form.querySelector('button[type="submit"]');
+        const status = $('memberStatus');
+        status.textContent = '';
+        status.classList.remove('error');
+        button.disabled = true;
+        try {
+            const member = await api(form.action, {
+                method: 'POST',
+                body: JSON.stringify(Object.fromEntries(new FormData(form)))
+            });
+            form.reset();
+            status.textContent = `${member.username} can now sign in.`;
+        } catch (error) {
+            status.classList.add('error');
+            status.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    };
+}
 
 function addMessage(content, kind, sources = []) {
     $('welcome').classList.add('hidden');
@@ -203,7 +230,7 @@ $('chatForm').onsubmit = async e => {
         loading.remove();
         addMessage(r.answer, 'assistant', r.sources || []);
 
-        if (r.status === 'pending_approval') {
+        if (isAdmin && r.status === 'pending_approval') {
             const btn = document.createElement('button');
 
             btn.textContent = 'Review approval request →';
@@ -266,11 +293,11 @@ async function loadDocs() {
             remove.textContent = 'Request deletion';
             remove.setAttribute('aria-label', `Request deletion of ${d.title}`);
             remove.onclick = async () => {
-                if (!window.confirm(`Send a deletion request for "${d.title}" to Approvals?`)) return;
+                if (!window.confirm(`Send a deletion request for "${d.title}" for administrator review?`)) return;
                 remove.disabled = true;
                 try {
                     await api(`/api/documents/${encodeURIComponent(d.id)}/delete-request`, { method: 'POST' });
-                    toast('Deletion request sent to Approvals');
+                    toast('Deletion request sent for administrator review');
                     await loadDocs();
                 } catch (e) {
                     remove.disabled = false;

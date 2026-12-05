@@ -28,7 +28,7 @@ The project demonstrates how to connect document ingestion, grounded question an
 | Enterprise RAG | Retrieve relevant chunks from Pinecone and generate grounded answers using Groq (`openai/gpt-oss-20b`). |
 | LangGraph workflow | Coordinate retrieval, generation, guardrail checks, and conversational context. |
 | Conversation memory | Persist chat turns in PostgreSQL and reuse recent history for follow-up questions. |
-| Guardrails | Apply deterministic input/output checks; behavior depends on the implemented rules. |
+| Guardrails | Screen questions and full Groq prompts for sensitive data and prompt injection. Screen answers and cited excerpts for sensitive data before returning them. |
 | HITL approvals | Review selected chat requests; document deletion requests are executed only after admin approval. |
 | Audit and feedback | Store relevant application events and user feedback in PostgreSQL. |
 | Observability | Optional GlassFlow Rius instrumentation for supported execution traces and diagnostics. |
@@ -228,9 +228,11 @@ RIUS_DISABLED=false
 RIUS_CAPTURE_CONTENT=false
 ```
 
-For local AWS S3 access, use an appropriate AWS credential provider (such as a profile or environment credentials). **On EC2, prefer an IAM instance role** and never put AWS keys in the image or source. The current build workflow reads its AWS credentials from protected GitHub production environment secrets; consider replacing these long-lived credentials with OIDC as a hardening step. The EC2 role must allow the app to read, write, and delete objects in the configured bucket. The active Groq / SentenceTransformers models do not require Amazon Bedrock access.
+For S3 access, use an appropriate credential provider such as a local AWS profile or an EC2 instance role. Never put AWS keys in the image or source. The build workflow reads AWS credentials from protected GitHub production environment secrets. GitHub OIDC can replace those long-lived build credentials. The app role needs access to the S3 bucket.
 
-For the EC2 deployment workflow, the running container reads its runtime settings from `/opt/atlas/.env`; local `.env` values are not copied into the image. Make sure that file includes `DATABASE_URL`, `S3_BUCKET`, `PINECONE_API_KEY`, `PINECONE_INDEX_NAME`, and `GROQ_API_KEY`. The EC2 role needs the required S3 object permissions, including `s3:DeleteObject` for approved deletions. The Pinecone key must allow vector deletion, and the S3 bucket CORS policy must allow `PUT` from the exact public HTTPS app origin.
+The guardrail models run on the app server’s CPU. First use downloads their public weights from Hugging Face into the same model cache used for embeddings. Questions, passages, and answers are processed locally during screening. A detected issue blocks the turn, and a model loading or inference failure returns HTTP 503. Evaluate the classifiers on representative workspace content before relying on them for sensitive documents. [PII and secrets model](https://huggingface.co/Tamarillo/pii-secrets-guard-small) · [Prompt-injection model](https://huggingface.co/Tamarillo/injection-span-guard-small)
+
+For the EC2 deployment workflow, the running container reads its runtime settings from `/opt/atlas/.env`. Include `DATABASE_URL`, `S3_BUCKET`, `PINECONE_API_KEY`, `PINECONE_INDEX_NAME`, and `GROQ_API_KEY`. The EC2 role needs the required S3 object permissions, including `s3:DeleteObject` for approved deletions. The Pinecone key must allow vector deletion, and the S3 bucket CORS policy must allow `PUT` from the exact public HTTPS app origin.
 
 Never commit `.env` or any real secrets. The exact supported variable names are defined in `app/config.py` and `.env.example`; use those files as the source of truth.
 
@@ -242,14 +244,17 @@ python scripts/init_db.py
 
 Ensure your database is reachable and the schema is initialized before starting the application. This command is safe to rerun and applies the approval metadata migration used by approved document deletion. The Pinecone index can be created automatically by the indexing path if the configured account permits it.
 
-Create accounts from a terminal with database access. Each command prompts for a password with hidden input.
+Create the first administrator from a terminal with database access. The command prompts for a password with hidden input.
 
 ```bash
 python -m app.accounts atlas-admin --admin
-python -m app.accounts atlas-member
 ```
 
-Members can use chat, upload documents, request deletion of their own uploads, and view their own approval requests. Administrators can decide approvals and view workspace metrics. Existing workspace documents remain available to signed-in members. Chat history created before authentication has no account owner and is excluded from user history.
+Sign in as an administrator and use **Members** to create regular accounts. A terminal operator can also create a member with `python -m app.accounts atlas-member`.
+
+To reset an existing account’s password and revoke its sessions, run `python -m app.accounts atlas-admin --reset-password`. Use the account's actual username in place of `atlas-admin` if it differs.
+
+Members can use chat, upload documents, and request deletion of their own uploads. Administrators can view and decide approval requests and view workspace metrics. Existing workspace documents remain available to signed-in members. Chat history created before authentication has no account owner and is excluded from user history.
 
 For an existing deployment, run the schema initializer against the application database before starting the updated service. The container image includes the initializer, so it can run as a one-off command with the same runtime environment. Serve the app through HTTPS and configure Uvicorn to trust forwarded headers only from the ingress proxy. Plain HTTP sign-in is available on `localhost`, `127.0.0.1`, and `::1` for development.
 
@@ -309,7 +314,7 @@ The workflow is implemented in `.github/workflows/cicd.yaml`. It runs on pushes 
 
 1. **ECR:** Create a private repository named `atlas-enterprise-ai` (or choose your own name).
 2. **EC2:** Launch a Linux instance with Docker, AWS CLI, and a GitHub Actions self-hosted runner. Restrict network access and protect the runner.
-3. **EC2 IAM role:** Grant permissions to pull ECR images and access the S3 bucket. For document deletion, include `s3:DeleteObject`. Groq is called over HTTPS and SentenceTransformers supplies local embeddings; neither uses Bedrock. Avoid permanent AWS keys on the instance.
+3. **EC2 IAM role:** Grant permissions to pull ECR images and access the S3 bucket. For document deletion, include `s3:DeleteObject`. Avoid permanent AWS keys on the instance.
 4. **GitHub Actions AWS credentials:** Add the access key ID, secret access key, and region used by the build job as protected GitHub production environment secrets. The principal needs ECR login, image push, image listing, and image deletion permissions for the target repository.
 5. **Runtime configuration:** Store the application environment securely on EC2 (for a basic demo, `/opt/atlas/.env` with restrictive permissions; prefer a managed secret store in production).
 
@@ -350,6 +355,7 @@ Selected routes in the reference application:
 | `GET` | `/health/ready` | Readiness check |
 | `POST` | `/api/auth/login` | Sign in with a JSON username and password |
 | `POST` | `/api/auth/logout` | Revoke the current session |
+| `POST` | `/api/auth/members` | Create a regular member from an administrator session |
 | `POST` | `/api/documents/uploads` | Request document upload |
 | `POST` | `/api/documents/complete` | Complete upload and initiate processing |
 | `GET` | `/api/documents` | List documents |
@@ -358,8 +364,8 @@ Selected routes in the reference application:
 | `GET` | `/api/chat/config` | Read the model, relevance cutoff, and deployed revision used for evaluation |
 | `GET` | `/api/conversations/{conversation_id}/messages` | Retrieve chat messages |
 | `POST` | `/api/feedback` | Submit answer feedback |
-| `GET` | `/api/approvals` | List approval requests |
-| `POST` | `/api/approvals/{approval_id}/decision` | Approve or reject; an approved document deletion is executed |
+| `GET` | `/api/approvals` | List approval requests as an administrator |
+| `POST` | `/api/approvals/{approval_id}/decision` | Approve or reject as an administrator. Approved document deletions are executed. |
 | `GET` | `/api/admin/metrics` | Application metrics |
 | `GET` | `/api/admin/guardrails` | Guardrail metrics |
 

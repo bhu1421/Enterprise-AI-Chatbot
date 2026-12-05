@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171d19">
   <title>Atlas | Company Knowledge</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=auth-1">
+  <link rel="stylesheet" href="/static/css/styles.css?v=members-1">
 </head>
 <body data-account="{{ user.subject }}" data-admin="{{ 'true' if user.admin else 'false' }}">
   <div class="app-shell">
@@ -25,7 +25,10 @@
       <nav class="nav-list">
         <button class="nav active" id="chatTab" type="button"><span class="nav-icon" aria-hidden="true">✳</span><span>Knowledge chat</span></button>
         <button class="nav" id="docsTab" type="button"><span class="nav-icon" aria-hidden="true">▤</span><span>Documents</span></button>
+        {% if user.admin %}
         <button class="nav" id="approvalTab" type="button"><span class="nav-icon" aria-hidden="true">◷</span><span>Approvals</span></button>
+        <button class="nav" id="membersTab" type="button"><span class="nav-icon" aria-hidden="true">◎</span><span>Members</span></button>
+        {% endif %}
         <button class="nav{% if not user.admin %} hidden{% endif %}" id="adminTab" type="button"><span class="nav-icon" aria-hidden="true">▥</span><span>Workspace metrics</span></button>
       </nav>
 
@@ -71,10 +74,25 @@
         <div class="content-card library-card"><div class="section-heading"><div><h2>Workspace documents</h2><p>Processing status and availability</p></div><div class="document-controls"><label class="visually-hidden" for="documentStatusFilter">Filter documents by status</label><select id="documentStatusFilter" class="status-filter"><option value="all">All statuses</option><option value="ready">Ready</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="failed">Failed</option><option value="retired">Retired</option></select><button type="button" class="button button-quiet" id="refreshDocs">Refresh</button></div></div><div id="docs" class="document-list" aria-live="polite">Open Documents to load your library.</div></div>
       </section>
 
+      {% if user.admin %}
       <section id="approvalView" class="view page-view hidden">
         <div class="page-heading"><div><span class="eyebrow">REVIEW QUEUE</span><h1>Approvals</h1><p>Review requests that need an administrator decision.</p></div><button type="button" class="button button-quiet" id="refreshApprovals">↻ Refresh</button></div>
         <div class="content-card approval-content"><div class="section-heading"><div><h2>Approval requests</h2><p>Approving a document deletion removes it from S3 and Pinecone.</p></div></div><div id="approvalSummary" role="status"></div><div id="approvalList" aria-live="polite"></div></div>
       </section>
+
+      <section id="membersView" class="view page-view hidden">
+        <div class="page-heading"><div><h1>Members</h1><p>Create an account for someone who needs access to the workspace.</p></div></div>
+        <form id="memberForm" class="content-card member-card" method="post" action="/api/auth/members">
+          <label for="memberUsername">Username</label>
+          <input id="memberUsername" name="username" autocomplete="off" autocapitalize="none" minlength="3" maxlength="64" required>
+          <label for="memberPassword">Password</label>
+          <input id="memberPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" aria-describedby="memberPasswordHint" required>
+          <small id="memberPasswordHint">Use at least 8 characters.</small>
+          <button type="submit" class="button button-primary">Create member</button>
+          <p id="memberStatus" class="member-status" role="status"></p>
+        </form>
+      </section>
+      {% endif %}
 
       <section id="adminView" class="view page-view hidden">
         <div class="page-heading"><div><span class="eyebrow">WORKSPACE HEALTH</span><h1>Overview</h1><p>A snapshot of your documents and safety events.</p></div><button type="button" class="button button-quiet" id="refreshMetrics">↻ Refresh</button></div>
@@ -83,6 +101,6 @@
       <div id="toast" role="status" aria-live="polite"></div>
     </main>
   </div>
-  <script src="/static/js/app.js?v=auth-1"></script>
+  <script src="/static/js/app.js?v=approvals-2"></script>
 </body>
 </html>

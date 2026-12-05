@@ -5,13 +5,16 @@ import secrets
 from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from psycopg.errors import UniqueViolation
 
-from app.db import connection
+from app.db import audit, connection
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 SESSION_SECONDS = 8 * 60 * 60
 WORKSPACE = "demo-workspace"
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+USERNAME_REQUIREMENTS = "Use 3 to 64 letters, digits, dots, hyphens or underscores, starting with a letter or digit."
+PASSWORD_REQUIREMENTS = "Use a password with 8 to 256 printable characters."
 
 
 @dataclass(frozen=True)
@@ -31,8 +34,26 @@ def valid_username(username: str) -> bool:
     return re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,63}", username) is not None
 
 
+def valid_password(password: str) -> bool:
+    return 8 <= len(password) <= 256 and password.isprintable()
+
+
 def password_digest(password: str, salt: bytes) -> bytes:
     return hashlib.scrypt(password.encode(), salt=salt, n=2**15, r=8, p=3, maxmem=64 * 1024**2)
+
+
+def new_password_hash(password: str) -> tuple[bytes, bytes]:
+    salt = secrets.token_bytes(16)
+    return salt, password_digest(password, salt)
+
+
+def create_account(conn, username: str, password: str, *, is_admin: bool = False):
+    salt, digest = new_password_hash(password)
+    return conn.execute(
+        """INSERT INTO auth_users(username, password_salt, password_hash, is_admin)
+           VALUES (%s, %s, %s, %s) RETURNING id""",
+        (username, salt, digest, is_admin),
+    ).fetchone()["id"]
 
 
 def session_digest(token: str) -> bytes:
@@ -84,6 +105,24 @@ def admin_principal(user: Principal = Depends(principal)) -> Principal:
     return user
 
 
+@router.post("/members", status_code=201)
+def create_member(body: dict, admin: Principal = Depends(admin_principal)):
+    entered_username, password = body.get("username"), body.get("password")
+    username = normalize_username(entered_username) if isinstance(entered_username, str) else ""
+    if not valid_username(username):
+        raise HTTPException(400, USERNAME_REQUIREMENTS)
+    if not isinstance(password, str) or not valid_password(password):
+        raise HTTPException(400, PASSWORD_REQUIREMENTS)
+
+    try:
+        with connection() as conn:
+            user_id = create_account(conn, username, password)
+            audit(conn, admin.subject, admin.tenant, "member_created", {"user_id": str(user_id)})
+    except UniqueViolation:
+        raise HTTPException(409, "That Atlas username already exists.") from None
+    return {"username": username}
+
+
 @router.post("/login")
 def login(body: dict, request: Request, response: Response):
     require_same_origin(request)
@@ -124,6 +163,13 @@ def login(body: dict, request: Request, response: Response):
     token = secrets.token_urlsafe(32)
     previous_token = session_token(request)
     with connection() as conn:
+        # A concurrent password reset must revoke this session or prevent it from being created.
+        account = conn.execute(
+            "SELECT id FROM auth_users WHERE id=%s AND password_hash=%s AND enabled FOR SHARE",
+            (row["id"], digest),
+        ).fetchone()
+        if account is None:
+            raise HTTPException(401, "Invalid username or password")
         conn.execute("DELETE FROM auth_sessions WHERE expires_at <= now()")
         conn.execute("DELETE FROM auth_attempts WHERE window_start < now() - interval '1 day'")
         if previous_token:

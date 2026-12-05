@@ -15,7 +15,7 @@ from app.config import settings
 from app.vector import delete_document as delete_vectors
 from app.db import connection, audit
 from app.rag import chat
-from app.guardrails import check_input, classify_input
+from app.guardrails import GuardrailBlocked, GuardrailUnavailable, require_safe
 from app.memory import history, save_turn, list_messages
 from worker.ingest import process_s3_key
 
@@ -256,13 +256,16 @@ def ask(body: Ask, p: Principal = Depends(principal)):
             503,
             "Document search is not configured on this server (Pinecone settings are missing).",
         )
-    reason = classify_input(body.question)
-    if reason:
+    if not body.question.strip():
+        raise HTTPException(400, "Enter a question.")
+    try:
+        require_safe(body.question, "INPUT")
+    except GuardrailBlocked:
         with connection() as conn:
-            audit(
-                conn, p.subject, p.tenant, "guardrail_input_blocked", {"reason": reason}
-            )
-        raise HTTPException(400, f"Input guardrail blocked this request ({reason}).")
+            audit(conn, p.subject, p.tenant, "guardrail_input_blocked", {"stage": "question"})
+        raise HTTPException(400, "The workspace guardrail blocked this question.") from None
+    except GuardrailUnavailable:
+        raise HTTPException(503, "The workspace guardrail is unavailable.") from None
 
     if settings().hitl_enabled and re.match(
         r"^\s*(?:please\s+)?(?:delete|export|send\s+to|update\s+policy)\b",
@@ -282,7 +285,7 @@ def ask(body: Ask, p: Principal = Depends(principal)):
             )
 
         return {
-            "answer": "This request requires administrator approval before any action. Open the Approvals tab to review it.",
+            "answer": "Your request was sent for administrator review.",
             "sources": [],
             "retrieved_sources": [],
             "status": "pending_approval",
@@ -295,21 +298,30 @@ def ask(body: Ask, p: Principal = Depends(principal)):
         prior = history(p.tenant, p.subject, conversation_id)
         result = chat(p, body.question, prior)
         save_turn(p.tenant, p.subject, conversation_id, body.question, result["answer"])
+    except GuardrailBlocked as exc:
+        with connection() as conn:
+            audit(
+                conn,
+                p.subject,
+                p.tenant,
+                f"guardrail_{exc.source.lower()}_blocked",
+                {"conversation_id": str(conversation_id)},
+            )
+        return {
+            "answer": "The workspace guardrail blocked this response.",
+            "status": "guardrail_blocked",
+            "sources": [],
+            "retrieved_sources": [],
+            "conversation_id": str(conversation_id),
+        }
+    except GuardrailUnavailable:
+        raise HTTPException(503, "The workspace guardrail is unavailable.") from None
     except Exception as exc:
         log.exception("Chat request failed")
         raise HTTPException(
             502,
             "Chat backend failed. Check the application logs for the failing dependency.",
         ) from exc
-    if result["status"] == "guardrail_blocked":
-        with connection() as conn:
-            audit(
-                conn,
-                p.subject,
-                p.tenant,
-                "guardrail_output_blocked",
-                {"conversation_id": str(conversation_id)},
-            )
     return {**result, "conversation_id": str(conversation_id)}
 
 
@@ -353,7 +365,7 @@ class ApprovalDecision(BaseModel):
 
 
 @app.get("/api/approvals")
-def list_approvals(p: Principal = Depends(principal)):
+def list_approvals(p: Principal = Depends(admin_principal)):
     with connection() as conn:
         rows = conn.execute(
             """SELECT a.id, COALESCE(requester.username, a.requester) AS requester, a.question,
@@ -362,9 +374,9 @@ def list_approvals(p: Principal = Depends(principal)):
                FROM approvals a
                LEFT JOIN auth_users requester ON requester.id::text = a.requester
                LEFT JOIN auth_users reviewer ON reviewer.id::text = a.reviewer
-               WHERE a.tenant_id=%s AND (%s OR a.requester=%s)
+               WHERE a.tenant_id=%s
                ORDER BY a.created_at DESC LIMIT 100""",
-            (p.tenant, p.admin, p.subject),
+            (p.tenant,),
         ).fetchall()
     return {"approvals": rows}
 
@@ -446,6 +458,6 @@ def guardrail_metrics(p: Principal = Depends(admin_principal)):
         ).fetchall()
     return {
         "events": rows,
-        "mode": "deterministic_demo",
+        "mode": "local_classifiers",
         "managed_bedrock_guardrails": False,
     }

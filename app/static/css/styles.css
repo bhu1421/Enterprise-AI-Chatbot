@@ -107,6 +107,14 @@ button { cursor: pointer; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 23px; }
 .page-heading h1 { margin-top: 8px; }
 .content-card { border: 1px solid #e3e9e3; border-radius: 14px; background: #fff; box-shadow: 0 5px 20px #253a2b06; }
+.member-card { display: grid; gap: 9px; width: min(100%, 430px); padding: 24px; }
+.member-card label { font-size: 13px; font-weight: 600; }
+.member-card input { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--canvas); }
+.member-card input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.member-card small { color: var(--muted); }
+.member-card button { justify-self: start; margin-top: 7px; }
+.member-status { margin: 0; font-size: 13px; color: #a9dfbc; }
+.member-status.error { color: #edaaaa; }
 .upload-card { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 15px; padding: 20px; }
 .upload-icon { display: grid; place-items: center; width: 41px; height: 41px; border: 1px solid #dcebe0; border-radius: 12px; color: var(--green); background: #f0f7f1; font-size: 20px; }
 .upload-copy h2,.section-heading h2 { margin: 0; font: 700 14px "Segoe UI", sans-serif; }

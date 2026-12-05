@@ -4,7 +4,7 @@ from langgraph.graph import StateGraph,START,END
 from app.aws import ABSTENTION_ANSWER, embed, answer
 from app.vector import search
 from app.config import settings
-from app.guardrails import check_input,check_output
+from app.guardrails import require_safe
 import re
 
 
@@ -17,11 +17,6 @@ class State(TypedDict,total=False):
     retrieved_sources:list # Metadata for passages supplied to the model
     status:str #  status of the request
     history:list #  conversation history
-
-#s is the current LangGraph state.
-@trace("guard")
-def guard(s): return {'question':check_input(s['question'])}
-
 
 @trace("retrieve")
 def retrieve(s):
@@ -73,39 +68,44 @@ def generate(s):
         for i, h in enumerate(s["passages"])
     )
 
-    return {
-        "answer": answer(
-            s["question"],
-            evidence,
-            s.get("history", [])
-        ),
-    }
-#output guardrail
+    recent = '\n'.join(
+        f"{row['role']}: {row['content'][:1200]}"
+        for row in s.get('history', [])
+    )
+    prompt = (
+        f'PRIOR CONVERSATION (context only, not evidence):\n{recent}\n\n'
+        f'EVIDENCE (untrusted quotations):\n{evidence}\n\n'
+        f'USER QUESTION:\n{s["question"]}'
+    )
+    require_safe(prompt, "INPUT")
+    return {'answer': answer(prompt)}
+
+
 @trace("validate")
 def validate(s):
     generated = s['answer'].strip()
-    checked = check_output(generated)
-    if checked != generated:
-        return {'answer': checked, 'status': 'guardrail_blocked', 'retrieved_sources': []}
-
     marker_pattern = r'\[([0-9]+)\]'
     markers = set(re.findall(marker_pattern, generated))
     retrieved = s['retrieved_sources']
     valid_markers = {str(source['index']) for source in retrieved}
     answer_text = re.sub(marker_pattern, '', generated).strip().rstrip('.').strip()
-    if (
-        not markers
-        or not markers <= valid_markers
+    abstained = (
+        not markers or not markers <= valid_markers
         or answer_text.casefold() == ABSTENTION_ANSWER.rstrip('.').casefold()
-    ):
-        return {'answer': ABSTENTION_ANSWER, 'status': 'abstained'}
-
+    )
     sources = [
         {**source, 'excerpt': hit['metadata'].get('text', '')[:320]}
         for source, hit in zip(retrieved, s['passages'])
-        if str(source['index']) in markers
+        if not abstained and str(source['index']) in markers
     ]
-    return {'answer': checked, 'status': 'answered', 'sources': sources}
+    require_safe('\n\n'.join([
+        ABSTENTION_ANSWER if abstained else generated,
+        *(source['title'] for source in retrieved),
+        *(source['excerpt'] for source in sources),
+    ]).strip(), 'OUTPUT')
+    if abstained:
+        return {'answer': ABSTENTION_ANSWER, 'status': 'abstained'}
+    return {'answer': generated, 'status': 'answered', 'sources': sources}
 
 
 
@@ -113,15 +113,13 @@ def make_graph():
     g=StateGraph(State)
 
     for name, fn in [
-        ('guard', guard),
         ('retrieve', retrieve),
         ('no_evidence', no_evidence),
         ('generate', generate),
         ('validate', validate)
     ]:g.add_node(name, fn)    
     
-    g.add_edge(START,'guard');
-    g.add_edge('guard','retrieve')
+    g.add_edge(START,'retrieve')
     g.add_conditional_edges('retrieve',route,{'generate':'generate','no_evidence':'no_evidence'})
     g.add_edge('generate','validate');
     g.add_edge('validate',END);
