@@ -96,41 +96,6 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Fill in `.env` before running these commands. The local origin for S3 CORS is `http://127.0.0.1:8000`.
 
-```bash
-python scripts/init_db.py
-python -m app.accounts atlas-admin --admin
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-The account command prompts for a password. Sign in locally as `atlas-admin`, upload the sample employee handbook, and ask “What is the annual leave policy?” [Local app](http://127.0.0.1:8000/) · [Sample documents](evaluation/synthetic_corpus/)
-
-Run regression checks with `python -m unittest discover -s tests`. Set `ATLAS_TEST_DATABASE_URL` to a disposable PostgreSQL database to include the database-backed tests.
-
-## Deployment
-
-GitHub Actions runs syntax and regression checks, publishes a commit-tagged Docker image to Amazon ECR, and deploys it through the self-hosted runner on EC2. The workflow applies the database schema, checks readiness, and restores the previous container if the replacement fails. [CI/CD workflow](.github/workflows/cicd.yaml)
-
-1. **Set up GitHub Actions.** Create an ECR repository and configure `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, and `ECR_REPOSITORY_NAME` in the GitHub `production` environment.
-2. **Prepare EC2.** Install Docker and the AWS CLI, register a Linux runner with the `atlas-ec2` label, and grant the instance role ECR pull and S3 access. Place the runtime settings in `/opt/atlas/.env` and create `/opt/atlas/hf-cache` writable by the container user.
-3. **Enable HTTPS.** Caddy serves the public origin and forwards traffic to `127.0.0.1:8000`. Allow inbound TCP 80 and 443. Set the S3 CORS origin to your deployed HTTPS URL. [Caddy configuration](infra/Caddyfile)
-
-For the public-IP setup, run Caddy on EC2 from a copy of this repository. Keep its Docker volumes so it can reuse its certificate data.
-
-```bash
-ATLAS_PUBLIC_IP=YOUR_EC2_PUBLIC_IP
-sudo install -m 0644 infra/Caddyfile /opt/atlas/Caddyfile
-docker run -d --name atlas-caddy --restart unless-stopped --network host \
-  --env ATLAS_PUBLIC_IP="$ATLAS_PUBLIC_IP" \
-  --mount type=bind,src=/opt/atlas/Caddyfile,dst=/etc/caddy/Caddyfile,readonly \
-  --mount type=volume,src=atlas-caddy-data,dst=/data \
-  --mount type=volume,src=atlas-caddy-config,dst=/config \
-  caddy:2.11.9
-```
-
-Push to `main` or run the workflow manually after setup. Verify `GET /health/ready` at the public HTTPS origin, then close public access to port 8000.
-
-## License
 
 [Apache License 2.0](LICENSE)
