@@ -42,6 +42,41 @@ class CitationTests(unittest.TestCase):
         state['answer'] = 'The pantry opens at 8 AM. [1]'
         self.assertEqual(graph.validate(state)['status'], 'answered')
 
+    def test_retries_an_unverified_answer_once_with_the_same_evidence(self):
+        question = "What are the company's working days?"
+        passage = 'The standard workweek is Monday to Friday.'
+        hits = [{
+            'score': 0.8,
+            'metadata': {'title': 'Employee handbook', 'page': 1, 'text': passage},
+        }]
+        first_answer = 'The company works Monday to Saturday. [1]'
+        retry_answer = passage + ' [1]'
+
+        for supported in (True, False):
+            with self.subTest(retry_supported=supported):
+                with (
+                    patch.object(graph, 'require_safe'),
+                    patch.object(graph, 'settings', return_value=Settings(_env_file=None)),
+                    patch.object(graph, 'embed', return_value=[0.1]),
+                    patch.object(graph, 'search', return_value=hits) as search,
+                    patch.object(graph, 'answer', side_effect=[first_answer, retry_answer]) as answer,
+                    patch.object(graph, 'citations_supported', side_effect=[False, supported]) as verify,
+                ):
+                    result = graph.chat(Principal('member', 'member', False), question)
+
+                search.assert_called_once()
+                self.assertEqual(answer.call_count, 2)
+                self.assertEqual(verify.call_count, 2)
+                self.assertEqual(verify.call_args.args, (retry_answer, {'1': passage}))
+                if supported:
+                    self.assertEqual(result['status'], 'answered')
+                    self.assertEqual(result['answer'], retry_answer)
+                    self.assertEqual(result['sources'][0]['excerpt'], passage)
+                else:
+                    self.assertEqual(result['status'], 'abstained')
+                    self.assertEqual(result['answer'], aws.ABSTENTION_ANSWER)
+                    self.assertEqual(result['sources'], [])
+
 
 @unittest.skipUnless(os.getenv('ATLAS_TEST_DATABASE_URL'), 'Requires a disposable PostgreSQL database')
 class DatabaseRegressionTests(unittest.TestCase):

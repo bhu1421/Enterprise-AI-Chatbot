@@ -110,6 +110,12 @@ def validate(s):
     return {'answer': generated, 'status': 'answered', 'sources': sources}
 
 
+def validate_with_retry(s):
+    result = validate(s)
+    if result['status'] == 'abstained':
+        return validate({**s, **generate(s)})
+    return result
+
 
 def make_graph():
     g=StateGraph(State)
@@ -118,7 +124,7 @@ def make_graph():
         ('retrieve', retrieve),
         ('no_evidence', no_evidence),
         ('generate', generate),
-        ('validate', validate)
+        ('validate', validate_with_retry)
     ]:g.add_node(name, fn)    
     
     g.add_edge(START,'retrieve')
