@@ -1,7 +1,7 @@
 from app.observability import trace
 from typing import TypedDict,Any
 from langgraph.graph import StateGraph,START,END
-from app.aws import ABSTENTION_ANSWER, embed, answer
+from app.aws import ABSTENTION_ANSWER, embed, answer, citations_supported
 from app.vector import search
 from app.config import settings
 from app.guardrails import require_safe
@@ -93,17 +93,19 @@ def validate(s):
         not markers or not markers <= valid_markers
         or answer_text.casefold() == ABSTENTION_ANSWER.rstrip('.').casefold()
     )
-    sources = [
-        {**source, 'excerpt': hit['metadata'].get('text', '')[:320]}
+    cited = [
+        (source, hit['metadata'].get('text', ''))
         for source, hit in zip(retrieved, s['passages'])
         if not abstained and str(source['index']) in markers
     ]
+    sources = [{**source, 'excerpt': passage[:320]} for source, passage in cited]
     require_safe('\n\n'.join([
         ABSTENTION_ANSWER if abstained else generated,
         *(source['title'] for source in retrieved),
         *(source['excerpt'] for source in sources),
     ]).strip(), 'OUTPUT')
-    if abstained:
+    evidence = {str(source['index']): passage for source, passage in cited}
+    if abstained or not citations_supported(generated, evidence):
         return {'answer': ABSTENTION_ANSWER, 'status': 'abstained'}
     return {'answer': generated, 'status': 'answered', 'sources': sources}
 

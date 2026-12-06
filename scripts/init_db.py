@@ -13,7 +13,7 @@ import os
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / '.env')
 SCHEMA = ROOT / 'infra' / 'schema.sql'
-REQUIRED = ('documents', 'feedback', 'audit_events', 'approvals', 'chat_messages', 'auth_users', 'auth_sessions', 'auth_attempts')
+REQUIRED = ('documents', 'feedback', 'audit_events', 'chat_messages', 'auth_users', 'auth_sessions', 'auth_attempts')
 
 
 def main():
@@ -33,9 +33,6 @@ def main():
             with conn.cursor() as cur:
                 cur.execute('SELECT current_database()')
                 dbname = cur.fetchone()[0]
-                cur.execute('SELECT to_regclass(%s)', ('public.chat_messages',))
-                if cur.fetchone()[0] is None:
-                    raise RuntimeError('chat_messages table was not created')
                 for table in REQUIRED:
                     cur.execute('SELECT to_regclass(%s)', (f'public.{table}',))
                     if cur.fetchone()[0] is None:

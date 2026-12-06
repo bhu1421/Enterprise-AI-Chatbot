@@ -1,13 +1,12 @@
 """Privacy-first Rius tracing. No telemetry is sent without RIUS_API_KEY."""
 import os
 import logging
-from functools import wraps
 
 log = logging.getLogger(__name__)
 
 
 def initialize():
-    """Call once, before instrumented app modules are loaded."""
+    """Configure tracing before the app handles requests."""
     from dotenv import load_dotenv
     load_dotenv()
     if not os.getenv("RIUS_API_KEY") or os.getenv("RIUS_DISABLED", "false").lower() in ("1", "true", "yes"):
@@ -20,8 +19,7 @@ def initialize():
     except Exception:
         log.exception("Rius initialization failed; application will continue without telemetry")
 
-        #inittialize() function  loads environment variables from a .env file, checks if Rius observability is enabled,
-        #and initializes the Rius library if it is. If Rius initialization fails, it logs the exception and continues without telemetry.
+
 def trace(name):
     """Decorate sync/async functions; never export arguments or return values."""
     def decorate(fn):

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171d19">
   <title>Atlas | Company Knowledge</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=chat-history-1">
+  <link rel="stylesheet" href="/static/css/styles.css?v=chat-rooms-1">
 </head>
 <body data-account="{{ user.subject }}" data-admin="{{ 'true' if user.admin else 'false' }}">
   <div class="app-shell">
@@ -27,10 +27,8 @@
         {% if user.admin %}
         <button class="nav" id="docsTab" type="button"><span class="nav-icon" aria-hidden="true">▤</span><span>Documents</span></button>
         <button class="nav" id="membersTab" type="button"><span class="nav-icon" aria-hidden="true">◎</span><span>Members</span></button>
-        <button class="nav" id="approvalTab" type="button"><span class="nav-icon" aria-hidden="true">◷</span><span>Review queue</span></button>
         <button class="nav" id="adminTab" type="button"><span class="nav-icon" aria-hidden="true">▥</span><span>Workspace metrics</span></button>
         {% else %}
-        <button class="nav" id="historyTab" type="button"><span class="nav-icon" aria-hidden="true">◷</span><span>Chat history</span></button>
         <button class="nav" id="profileTab" type="button"><span class="nav-icon" aria-hidden="true">◎</span><span>Profile</span></button>
         {% endif %}
       </nav>
@@ -51,7 +49,7 @@
         <div class="chat-toolbar">
           <div><span class="eyebrow">COMPANY KNOWLEDGE</span><p class="view-subtitle">Ask a question and explore the source passages behind each answer.</p></div>
           <div class="chat-toolbar-actions">
-            {% if user.admin %}<button type="button" id="openChatHistory" class="button button-quiet">Chat history</button>{% endif %}
+            <button type="button" id="openChatRooms" class="button button-quiet" aria-haspopup="dialog">Chat rooms</button>
             <button type="button" id="newChat" class="button button-quiet"><span aria-hidden="true">＋</span> New conversation</button>
           </div>
         </div>
@@ -67,7 +65,6 @@
               <button type="button" data-q="What is our leave policy?"><span class="suggestion-icon">▧</span>Leave policy</button>
             </div>
           </div>
-          <button type="button" id="olderMessages" class="button button-quiet older-messages" hidden>Load older messages</button>
           <div id="messages" class="messages" aria-live="polite" aria-label="Conversation"></div>
           <form id="chatForm" class="composer">
             <label class="sr-only" for="question">Your question</label>
@@ -75,15 +72,6 @@
             <div class="composer-actions"><span class="composer-hint">Answers are grounded in your documents</span><button type="submit" id="sendChat" class="send-button"><span>Send</span><span aria-hidden="true">↑</span></button></div>
           </form>
           <p class="disclaimer">AI can make mistakes. Check the cited source before acting on important information.</p>
-        </div>
-      </section>
-
-      <section id="historyView" class="view page-view hidden">
-        <div class="page-heading"><h1>Chat history</h1></div>
-        <div class="content-card history-card">
-          <p id="historyStatus" class="history-status" role="status"></p>
-          <div id="conversationList" class="conversation-list"></div>
-          <button type="button" id="moreConversations" class="button button-quiet" hidden>Load more conversations</button>
         </div>
       </section>
 
@@ -100,13 +88,9 @@
       {% if user.admin %}
       <section id="docsView" class="view page-view hidden">
         <div class="page-heading"><div><span class="eyebrow">KNOWLEDGE LIBRARY</span><h1>Your documents</h1><p>Manage the approved files Atlas can use to answer questions.</p></div></div>
-        <div class="content-card upload-card"><div class="upload-icon" aria-hidden="true">↑</div><div class="upload-copy"><h2>Add a document</h2><p>PDF, DOCX, TXT, or Markdown. Maximum file size: 10 MB.</p></div><form id="uploadForm"><label class="file-picker" for="file">Choose a file<input id="file" type="file" accept=".pdf,.docx,.txt,.md" required></label><button class="button button-primary" type="submit">Upload document</button></form><p class="upload-footnote">Use approved documents for this demo workspace.</p></div>
+        <div class="content-card upload-card"><div class="upload-icon" aria-hidden="true">↑</div><div class="upload-copy"><h2>Add a document</h2><p>PDF, DOCX, TXT, or Markdown. Maximum file size: 10 MB.</p></div><form id="uploadForm"><label class="file-picker" for="file">Choose a file<input id="file" type="file" accept=".pdf,.docx,.txt,.md" required></label><button class="button button-primary" type="submit">Upload document</button></form><p id="uploadStatus" class="upload-footnote" role="status" hidden></p></div>
         <div class="content-card library-card"><div class="section-heading"><div><h2>Workspace documents</h2><p>Processing status and availability</p></div><div class="document-controls"><label class="visually-hidden" for="documentStatusFilter">Filter documents by status</label><select id="documentStatusFilter" class="status-filter"><option value="all">All statuses</option><option value="ready">Ready</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="failed">Failed</option><option value="retired">Retired</option></select><button type="button" class="button button-quiet" id="refreshDocs">Refresh</button></div></div><div id="docs" class="document-list" aria-live="polite">Open Documents to load your library.</div></div>
-      </section>
-
-      <section id="approvalView" class="view page-view hidden">
-        <div class="page-heading"><div><h1>Review queue</h1><p>Review requests that need an administrator decision.</p></div><button type="button" class="button button-quiet" id="refreshApprovals">↻ Refresh</button></div>
-        <div class="content-card approval-content"><div class="section-heading"><div><h2>Approval requests</h2><p>Approving a document deletion removes it from S3 and Pinecone.</p></div></div><div id="approvalSummary" role="status"></div><div id="approvalList" aria-live="polite"></div></div>
+        <nav class="document-controls" aria-label="Document pages"><button type="button" class="button button-quiet" id="previousDocs" disabled>Previous</button><span id="docsPageLabel" aria-live="polite">Page 1</span><button type="button" class="button button-quiet" id="nextDocs" disabled>Next</button></nav>
       </section>
 
       <section id="membersView" class="view page-view hidden">
@@ -123,12 +107,20 @@
       </section>
       <section id="adminView" class="view page-view hidden">
         <div class="page-heading"><div><span class="eyebrow">WORKSPACE HEALTH</span><h1>Overview</h1><p>A snapshot of your documents and safety events.</p></div><button type="button" class="button button-quiet" id="refreshMetrics">↻ Refresh</button></div>
-        <div class="metrics-grid"><article class="content-card metric-card"><span class="metric-label">DOCUMENT STATUS</span><div id="metrics" class="metric-list">Loading metrics...</div></article><article class="content-card metric-card"><span class="metric-label">GUARDRAIL EVENTS</span><div id="guardrailMetrics" class="metric-list">Loading guardrail metrics...</div></article></div>
+        <div class="metrics-grid"><article class="content-card metric-card"><span class="metric-label">DOCUMENT STATUS</span><div id="metrics" class="metric-list">Loading metrics...</div></article><article class="content-card metric-card"><span class="metric-label">GUARDRAIL EVENTS</span><div id="guardrailMetrics" class="metric-list">Loading guardrail metrics...</div></article><article class="content-card metric-card"><span class="metric-label">ANSWER FEEDBACK</span><div id="feedbackMetrics" class="metric-list">Loading feedback totals...</div></article></div>
       </section>
       {% endif %}
       <div id="toast" role="status" aria-live="polite"></div>
     </main>
   </div>
-  <script src="/static/js/app.js?v=chat-history-1"></script>
+  <dialog id="chatRoomsDialog" class="content-card chat-rooms" aria-labelledby="chatRoomsTitle">
+    <div class="section-heading">
+      <h2 id="chatRoomsTitle">Chat rooms</h2>
+      <form method="dialog"><button class="button button-quiet">Close</button></form>
+    </div>
+    <p id="chatRoomStatus" role="status"></p>
+    <ul id="chatRoomList" class="room-list"></ul>
+  </dialog>
+  <script src="/static/js/app.js?v=review-fixes-1"></script>
 </body>
 </html>

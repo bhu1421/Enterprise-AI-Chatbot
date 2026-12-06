@@ -13,11 +13,8 @@ docs/
 
 !.env.example
 
-# Python
-__pycache__/
-*.pyc
-
-
+# Local SQLTools sessions
+*.session.sql
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -171,11 +168,8 @@ activemq-data/
 *.sage.py
 
 # Environments
-.env
 .envrc
-.venv
 env/
-venv/
 ENV/
 env.bak/
 venv.bak/

@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -19,8 +20,6 @@ class Settings(BaseSettings):
     s3_bucket: str = ""
     database_url: str = ""
 
-    bedrock_embed_model: str = "amazon.titan-embed-text-v2:0"
-    bedrock_chat_model: str = "amazon.nova-lite-v1:0"
     embed_dim: int = 1024
     max_upload_bytes: int = 10485760
 
@@ -32,8 +31,7 @@ class Settings(BaseSettings):
     # BGE-M3 relevant matches in the demo workspace score around 0.50-0.61;
     # 0.65 discarded those answers before generation.
     min_relevance: float = 0.48
-    hitl_enabled: bool = True
-    memory_turns: int = 6
+    memory_turns: int = Field(default=6, ge=1, le=6)
 
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"

@@ -20,6 +20,17 @@ jobs:
   integration:
     name: Continuous Integration
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: atlas-test
+          POSTGRES_DB: atlas_tests
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d atlas_tests"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -31,6 +42,13 @@ jobs:
 
       - name: Check Python Syntax
         run: python -m compileall -q app worker scripts
+
+      - name: Run regression tests
+        env:
+          ATLAS_TEST_DATABASE_URL: postgresql://postgres:atlas-test@127.0.0.1:5432/atlas_tests
+        run: |
+          python -m pip install --no-cache-dir -r requirements.txt
+          python -m unittest discover -s tests
 
   # 2. Continuous Delivery: Docker -> ECR
   build-and-push-ecr-image:
@@ -97,6 +115,8 @@ jobs:
     runs-on: [self-hosted, linux, x64, atlas-ec2]
     environment: production
     permissions: {}
+    env:
+      PREVIOUS_CONTAINER: atlas-previous-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Check EC2 Prerequisites
         run: |
@@ -131,12 +151,20 @@ jobs:
           set -euo pipefail
           docker pull "$IMAGE"
 
-      - name: Stop Old Container
-        run: docker rm -f atlas-enterprise-ai || true
-
-      - name: Start ATLAS Container
+      - name: Apply PostgreSQL schema
         run: |
           set -euo pipefail
+          docker run --rm --env-file /opt/atlas/.env "$IMAGE" python scripts/init_db.py
+
+      - name: Start ATLAS Container
+        id: switch
+        run: |
+          set -euo pipefail
+
+          if docker container inspect atlas-enterprise-ai >/dev/null 2>&1; then
+            docker rename atlas-enterprise-ai "$PREVIOUS_CONTAINER"
+            docker stop "$PREVIOUS_CONTAINER"
+          fi
 
           docker run -d \
             --name atlas-enterprise-ai \
@@ -183,7 +211,24 @@ jobs:
 
           exit 1
 
+      - name: Restore previous container on failure
+        if: failure() && (steps.switch.outcome == 'success' || steps.switch.outcome == 'failure')
+        run: |
+          set -euo pipefail
+          if docker container inspect "$PREVIOUS_CONTAINER" >/dev/null 2>&1; then
+            if docker container inspect atlas-enterprise-ai >/dev/null 2>&1; then
+              docker rm -f atlas-enterprise-ai
+            fi
+            docker rename "$PREVIOUS_CONTAINER" atlas-enterprise-ai
+            docker start atlas-enterprise-ai
+          fi
+
       - name: Prune unused local Docker images
         if: success()
-        run: docker image prune -af
+        run: |
+          set -euo pipefail
+          if docker container inspect "$PREVIOUS_CONTAINER" >/dev/null 2>&1; then
+            docker rm "$PREVIOUS_CONTAINER"
+          fi
+          docker image prune -af
 

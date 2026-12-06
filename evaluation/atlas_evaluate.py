@@ -145,7 +145,14 @@ def main():
         ap.error(f"Expected revision {args.revision}, but the server reports {revision}")
 
     print("Checking indexed documents in ATLAS...")
-    documents = request("/api/documents").get("documents", [])
+    documents = []
+    page = 1
+    while True:
+        result = request(f"/api/documents?page={page}")
+        documents.extend(result.get("documents", []))
+        if not result.get("has_more"):
+            break
+        page += 1
     ready = [d for d in documents if d.get("status") == "ready"]
     doc_id_to_code = {}
     counts = Counter()

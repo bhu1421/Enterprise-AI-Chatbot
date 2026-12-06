@@ -73,36 +73,9 @@ CREATE INDEX IF NOT EXISTS audit_tenant_time
 
 
 -- ============================================================
--- 4. APPROVALS TABLE
+-- 4. CHAT MESSAGES TABLE
 -- ============================================================
--- Stores approval requests, requester information,
--- review status, reviewer identity, and timestamps.
--- ============================================================
-
-CREATE TABLE IF NOT EXISTS approvals (
-    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id   text NOT NULL,
-    requester   text NOT NULL,
-    question    text NOT NULL,
-    status      text NOT NULL DEFAULT 'pending',
-    reviewer    text,
-    created_at  timestamptz NOT NULL DEFAULT now(),
-    reviewed_at timestamptz
-);
-
-ALTER TABLE approvals ADD COLUMN IF NOT EXISTS action text NOT NULL DEFAULT 'general';
-ALTER TABLE approvals ADD COLUMN IF NOT EXISTS document_id uuid;
-
--- Index for filtering approval requests by tenant and status.
-CREATE INDEX IF NOT EXISTS approvals_tenant_idx
-    ON approvals(tenant_id, status);
-
-
--- ============================================================
--- 5. CHAT MESSAGES TABLE
--- ============================================================
--- Persistent short-term conversation memory stored in Aurora.
--- No local database is used.
+-- Saved conversations in PostgreSQL.
 --
 -- Stores tenant-specific conversation messages,
 -- including conversation ID, message role, and content.
@@ -119,16 +92,27 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     created_at      timestamptz NOT NULL DEFAULT now()
 );
 
--- Index for efficiently retrieving messages belonging to
--- a specific tenant and conversation.
--- Messages are indexed by ID in descending order.
-CREATE INDEX IF NOT EXISTS chat_messages_session_idx
-    ON chat_messages(tenant_id, conversation_id, id DESC);
-
--- Existing anonymous messages have no owner and stay outside account history.
+-- Existing anonymous messages have no owner and cannot be reopened by an account.
 ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS owner_sub text;
 CREATE INDEX IF NOT EXISTS chat_messages_owner_idx
     ON chat_messages(tenant_id, owner_sub, conversation_id, id DESC);
+
+ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS sources jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS answer_id bigint REFERENCES chat_messages(id) ON DELETE SET NULL;
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS superseded boolean NOT NULL DEFAULT false;
+-- Keep earlier votes for record retention while counting only the latest linked vote.
+WITH ranked AS (
+    SELECT id, row_number() OVER (PARTITION BY tenant_id, actor, answer_id ORDER BY id DESC) AS vote_order
+    FROM feedback WHERE answer_id IS NOT NULL AND NOT superseded
+)
+UPDATE feedback SET superseded=true FROM ranked
+WHERE feedback.id=ranked.id AND ranked.vote_order > 1;
+CREATE UNIQUE INDEX IF NOT EXISTS feedback_current_vote_idx
+    ON feedback(tenant_id, actor, answer_id) WHERE NOT superseded;
+CREATE INDEX IF NOT EXISTS feedback_answer_idx ON feedback(answer_id) WHERE answer_id IS NOT NULL;
+
+-- Keep legacy report rows when chat messages are deleted.
+ALTER TABLE IF EXISTS answer_reports DROP CONSTRAINT IF EXISTS answer_reports_answer_id_fkey;
 
 CREATE TABLE IF NOT EXISTS auth_users (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

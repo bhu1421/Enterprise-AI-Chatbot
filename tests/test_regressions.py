@@ -1,0 +1,129 @@
+import io
+import json
+import os
+import unittest
+import uuid
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+import psycopg
+from fastapi.testclient import TestClient
+
+os.environ['RIUS_DISABLED'] = 'true'
+
+from app import aws, graph, main, memory
+from app.auth import Principal, principal
+from app.config import Settings
+from worker import ingest
+
+
+class CitationTests(unittest.TestCase):
+    @patch.object(graph, 'require_safe')
+    @patch.object(aws, 'get_groq_client')
+    def test_checks_claim_against_only_cited_evidence(self, groq, guard):
+        messages = groq.return_value.chat.completions.create
+        state = {
+            'answer': 'The pantry opens at 9 AM. [1]',
+            'retrieved_sources': [
+                {'index': 1, 'title': 'Pantry policy'}, {'index': 2, 'title': 'Other policy'}
+            ],
+            'passages': [{'metadata': {'text': 'The pantry opens at 8 AM.'}},
+                         {'metadata': {'text': 'The gym opens at 9 AM.'}}],
+        }
+        messages.side_effect = [
+            SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=verdict))])
+            for verdict in ('UNSUPPORTED', 'SUPPORTED')
+        ]
+        self.assertEqual(graph.validate(state)['status'], 'abstained')
+        sent = json.loads(messages.call_args.kwargs['messages'][1]['content'])
+        self.assertEqual(sent['cited_passages'], {'1': 'The pantry opens at 8 AM.'})
+        guard.assert_called_once()
+        state['answer'] = 'The pantry opens at 8 AM. [1]'
+        self.assertEqual(graph.validate(state)['status'], 'answered')
+
+
+@unittest.skipUnless(os.getenv('ATLAS_TEST_DATABASE_URL'), 'Requires a disposable PostgreSQL database')
+class DatabaseRegressionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.url = os.environ['ATLAS_TEST_DATABASE_URL']
+        schema = Path(__file__).resolve().parents[1] / 'infra' / 'schema.sql'
+        with psycopg.connect(cls.url) as conn:
+            conn.execute(schema.read_text(encoding='utf-8'))
+
+    def setUp(self):
+        self.settings = Settings(_env_file=None, database_url=self.url, s3_bucket='fixture')
+        self.tenant = str(uuid.uuid4())
+        self.member = Principal('member', 'member', False, tenant=self.tenant)
+        self.admin = Principal('admin', 'admin', True, tenant=self.tenant)
+        self.user = self.member
+        main.app.dependency_overrides[principal] = lambda: self.user
+        self.addCleanup(main.app.dependency_overrides.pop, principal)
+        self.enterContext(patch('app.db.settings', return_value=self.settings))
+        self.client = self.enterContext(TestClient(main.app))
+
+    def document(self, status='pending'):
+        document_id = uuid.uuid4()
+        with psycopg.connect(self.url) as conn:
+            conn.execute(
+                """INSERT INTO documents(id,tenant_id,title,owner_sub,allowed_groups,s3_key,status)
+                   VALUES (%s,%s,'Fixture','admin',ARRAY['workspace'],%s,%s)""",
+                (document_id, self.tenant, f'{document_id}.txt', status),
+            )
+        return str(document_id)
+
+    def test_feedback_updates_and_survives_room_deletion(self):
+        room = uuid.uuid4()
+        answer_id = memory.save_turn(self.tenant, 'member', room, 'Question', 'Answer')
+        for rating in (1, 1, -1):
+            response = self.client.post('/api/feedback', json={'answer_id': answer_id, 'rating': rating, 'note': 'Note'})
+            self.assertEqual(response.status_code, 200, response.text)
+        path = f'/api/conversations/{room}/messages'
+        self.assertEqual(self.client.get(path).json()['messages'][-1]['feedback'], {'rating': -1, 'note': 'Note'})
+        self.assertEqual(self.client.delete(path).status_code, 204)
+        self.user = self.admin
+        self.assertEqual(self.client.get('/api/admin/metrics').json()['feedback'], [{'rating': -1, 'total': 1}])
+
+    def test_document_filter_is_applied_before_pagination(self):
+        older = self.document('retired')
+        with psycopg.connect(self.url) as conn:
+            conn.execute(
+                """INSERT INTO documents(id,tenant_id,title,owner_sub,allowed_groups,s3_key,status)
+                   SELECT id,%s,'Ready','admin',ARRAY['workspace'],id::text,'ready'
+                   FROM (SELECT gen_random_uuid() AS id FROM generate_series(1,101)) docs""",
+                (self.tenant,),
+            )
+        self.user = self.admin
+        first = self.client.get('/api/documents').json()
+        second = self.client.get('/api/documents?page=2').json()
+        retired = self.client.get('/api/documents?status=retired').json()
+        self.assertEqual(len(first['documents']), 100)
+        self.assertTrue(first['has_more'])
+        self.assertEqual(len(second['documents']), 2)
+        self.assertFalse(second['has_more'])
+        self.assertEqual([doc['id'] for doc in retired['documents']], [older])
+        self.user = self.member
+        self.assertEqual(self.client.get('/api/documents?status=retired').json()['documents'], [])
+
+    def test_failed_upload_retries_and_cleans_up(self):
+        self.user = self.admin
+        document_id = self.document()
+        storage = Mock()
+        storage.get_object.side_effect = lambda **kwargs: {'ContentLength': 6, 'Body': io.BytesIO(b'Policy')}
+        with (
+            patch.object(main, 'settings', return_value=self.settings),
+            patch.object(ingest, 'settings', return_value=self.settings),
+            patch.object(main, 'client', return_value=storage),
+            patch.object(ingest, 'client', return_value=storage),
+            patch.object(ingest, 'embed', return_value=[0.0]),
+            patch.object(ingest, 'upsert', side_effect=RuntimeError('Fixture failure')) as upsert,
+            patch.object(main, 'delete_vectors') as delete_vectors,
+        ):
+            response = self.client.post('/api/documents/complete', json={'document_id': document_id})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn('re-upload', response.json()['detail'])
+        self.assertEqual(upsert.call_count, 2)
+        delete_vectors.assert_called_once_with(self.tenant, document_id)
+        storage.delete_object.assert_called_once_with(Bucket='fixture', Key=f'{document_id}.txt')
+        self.assertEqual(self.client.get('/api/documents').json()['documents'], [])

@@ -1,12 +1,13 @@
-import re
 import logging
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Literal
 from fastapi import FastAPI, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.observability import initialize
 from app.auth import admin_principal, optional_principal, principal, Principal, router as auth_router
@@ -14,10 +15,10 @@ from app.aws import client
 from app.config import settings
 from app.vector import delete_document as delete_vectors
 from app.db import connection, audit
-from app.rag import chat
+from app.graph import chat
 from app.guardrails import GuardrailBlocked, GuardrailUnavailable, require_safe
-from app.memory import history, list_conversations, list_messages, save_turn
-from worker.ingest import process_s3_key
+from app.memory import discard_conversation, history, list_conversations, list_messages, save_turn
+from worker.ingest import process_document
 
 initialize()
 
@@ -40,9 +41,16 @@ class Ask(BaseModel):
 
 
 class Feedback(BaseModel):
-    document_id: str | None = None
-    rating: int = Field(ge=-1, le=1)
+    answer_id: int = Field(ge=1, le=2**63 - 1)
+    rating: int = Field(strict=True)
     note: str = Field(default="", max_length=500)
+
+    @field_validator("rating")
+    @classmethod
+    def validate_rating(cls, rating: int) -> int:
+        if rating not in (-1, 1):
+            raise ValueError("Rating must be -1 or 1")
+        return rating
 
 
 @app.middleware("http")
@@ -71,10 +79,17 @@ def live():
 def ready():
     try:
         with connection() as conn:
-            conn.execute("SELECT id FROM auth_users LIMIT 0")
+            conn.execute("""
+                SELECT u.id, d.status, m.owner_sub, m.sources, f.answer_id, f.superseded
+                FROM auth_users u
+                CROSS JOIN documents d
+                CROSS JOIN chat_messages m
+                CROSS JOIN feedback f
+                LIMIT 0
+            """)
         return {"status": "ready"}
     except Exception as exc:
-        raise HTTPException(503, "Database unavailable") from exc
+        raise HTTPException(503, "Database unavailable or schema needs initialization") from exc
 
 
 @app.post("/api/documents/uploads")
@@ -123,113 +138,107 @@ class CompleteUpload(BaseModel):
     document_id: uuid.UUID
 
 
+@contextmanager
+def _document_operation(tenant: str, document_id: uuid.UUID):
+    with connection() as conn:
+        # The connection holds this lock across commits and releases it if the worker exits.
+        locked = conn.execute(
+            "SELECT pg_try_advisory_lock(hashtextextended(%s, 0)) AS acquired",
+            (f"document:{tenant}:{document_id}",),
+        ).fetchone()
+        if not locked["acquired"]:
+            raise HTTPException(409, "This document is already being processed or deleted. Try again shortly.")
+        conn.commit()
+        yield conn
+
+
 @app.post("/api/documents/complete")
 def complete_upload(body: CompleteUpload, p: Principal = Depends(admin_principal)):
-    with connection() as conn:
+    with _document_operation(p.tenant, body.document_id) as conn:
         row = conn.execute(
-            "SELECT s3_key,status FROM documents WHERE id=%s AND tenant_id=%s",
+            """SELECT id,tenant_id,title,owner_sub,allowed_groups,s3_key,status,current_version
+               FROM documents WHERE id=%s AND tenant_id=%s""",
             (body.document_id, p.tenant),
         ).fetchone()
-    if not row:
-        raise HTTPException(404, "Document not found")
-    if row["status"] == "ready":
-        return {"status": "ready"}
-    if row["status"] == "processing":
-        raise HTTPException(409, "Already processing")
-    try:
-        process_s3_key(row["s3_key"])
-    except Exception as exc:
-        raise HTTPException(
-            502, "Ingestion failed. Check server logs and document status."
-        ) from exc
-    return {"status": "ready"}
+        if row is None:
+            raise HTTPException(404, "Document not found")
+        try:
+            status = process_document(conn, row)
+            if status == "failed" and row["status"] == "pending":
+                status = process_document(conn, row)
+        except Exception as exc:
+            raise HTTPException(502, "Ingestion could not be completed. Check the document status and retry.") from exc
+        if status == "failed":
+            _delete_document_data(body.document_id, p.tenant, p.subject)
+            raise HTTPException(422, "The retry failed and the partial upload was removed. Please re-upload the file.")
+        if status != "ready":
+            raise HTTPException(409, f"Cannot complete upload while document is {status}")
+        return {"status": status}
 
 
 @app.get("/api/documents")
-def documents(p: Principal = Depends(principal)):
+def documents(
+    status: Literal['pending', 'processing', 'ready', 'failed', 'retired'] | None = None,
+    page: int = Query(1, ge=1, le=2**31 - 1),
+    p: Principal = Depends(principal),
+):
+    page_size = 100
     with connection() as conn:
         rows = conn.execute(
-            """SELECT id,title,status,current_version,created_at,allowed_groups,
-                      %s::boolean AS can_delete FROM documents
+            """SELECT id,title,status,current_version,created_at,allowed_groups FROM documents
             WHERE tenant_id=%s AND (
                 %s OR (status='ready' AND (allowed_groups && %s::text[] OR owner_sub=%s))
             )
-            ORDER BY created_at DESC LIMIT 100""",
-            (p.admin, p.tenant, p.admin, list(p.groups), p.subject),
+            AND (%s::text IS NULL OR status=%s)
+            ORDER BY created_at DESC, id DESC LIMIT %s OFFSET %s""",
+            (p.tenant, p.admin, list(p.groups), p.subject, status, status, page_size + 1, (page - 1) * page_size),
         ).fetchall()
-    return {"documents": rows}
+    return {"documents": rows[:page_size], "has_more": len(rows) > page_size}
 
 
-def _delete_document_data(document_id, tenant, actor):
-    with connection() as conn:
-        row = conn.execute(
-            """SELECT id,title,owner_sub,s3_key,status FROM documents
-            WHERE id=%s AND tenant_id=%s FOR UPDATE""",
-            (document_id, tenant),
-        ).fetchone()
-        if not row:
-            raise RuntimeError("Document no longer exists")
-        if row["status"] == "processing":
-            raise RuntimeError("Document processing is still in progress")
-        conn.execute(
-            "UPDATE documents SET status='retired' WHERE id=%s AND tenant_id=%s",
-            (document_id, tenant),
-        )
+def _delete_document_data(document_id: uuid.UUID, tenant: str, actor: str):
+    scope = (document_id, tenant)
+    detail = {"document_id": str(document_id)}
+    stage = "database"
+    try:
+        with connection() as conn:
+            row = conn.execute(
+                "SELECT status,s3_key FROM documents WHERE id=%s AND tenant_id=%s FOR UPDATE", scope
+            ).fetchone()
+            if row is None:
+                raise HTTPException(404, "Document not found")
+            if row["status"] == "processing":
+                raise HTTPException(409, "Wait for document processing to finish before deleting")
+            bucket = settings().s3_bucket
+            if not bucket:
+                raise HTTPException(503, "Document storage is not configured on this server")
+            # Keep the row retired after a failed attempt so ingestion cannot restart.
+            conn.execute("UPDATE documents SET status='retired' WHERE id=%s AND tenant_id=%s", scope)
+            conn.commit()
 
-    delete_vectors(tenant, str(document_id))
-    client("s3").delete_object(Bucket=settings().s3_bucket, Key=row["s3_key"])
+            stage = "pinecone"
+            delete_vectors(tenant, str(document_id))
+            stage = "s3"
+            client("s3").delete_object(Bucket=bucket, Key=row["s3_key"])
+            stage = "database"
+            conn.execute("DELETE FROM documents WHERE id=%s AND tenant_id=%s", scope)
+            audit(conn, actor, tenant, "document_deleted", detail)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        log.exception("Document deletion failed at %s for %s", stage, document_id)
+        try:
+            with connection() as conn:
+                audit(conn, actor, tenant, "document_deletion_failed", {**detail, "stage": stage})
+        except Exception:
+            log.exception("Could not audit failed document deletion for %s", document_id)
+        raise HTTPException(502, "Deletion could not be completed. Retry from Documents.") from exc
 
-    with connection() as conn:
-        conn.execute(
-            "DELETE FROM documents WHERE id=%s AND tenant_id=%s", (document_id, tenant)
-        )
-        audit(
-            conn, actor, tenant, "document_deleted", {"document_id": str(document_id)}
-        )
 
-
-@app.post("/api/documents/{document_id}/delete-request")
-def request_document_deletion(
-    document_id: uuid.UUID, p: Principal = Depends(admin_principal)
-):
-    with connection() as conn:
-        doc = conn.execute(
-            """SELECT id,title,status FROM documents
-            WHERE id=%s AND tenant_id=%s FOR UPDATE""",
-            (document_id, p.tenant),
-        ).fetchone()
-        if not doc:
-            raise HTTPException(404, "Document not found")
-        if doc["status"] == "processing":
-            raise HTTPException(
-                409, "Wait for document processing to finish before requesting deletion"
-            )
-        existing = conn.execute(
-            """SELECT id FROM approvals WHERE tenant_id=%s AND action='delete_document'
-            AND document_id=%s AND status='pending' ORDER BY created_at DESC LIMIT 1""",
-            (p.tenant, document_id),
-        ).fetchone()
-        if existing:
-            return {"approval_id": str(existing["id"]), "status": "pending"}
-        approval = conn.execute(
-            """INSERT INTO approvals
-            (tenant_id,requester,question,action,document_id,status)
-            VALUES (%s,%s,%s,'delete_document',%s,'pending') RETURNING id""",
-            (
-                p.tenant,
-                p.subject,
-                f'Delete "{doc["title"]}" from S3 and Pinecone',
-                document_id,
-            ),
-        ).fetchone()
-        audit(
-            conn,
-            p.subject,
-            p.tenant,
-            "document_deletion_requested",
-            {"document_id": str(document_id), "approval_id": str(approval["id"])},
-        )
-    return {"approval_id": str(approval["id"]), "status": "pending"}
+@app.delete("/api/documents/{document_id}", status_code=204)
+def delete_document(document_id: uuid.UUID, p: Principal = Depends(admin_principal)):
+    with _document_operation(p.tenant, document_id):
+        _delete_document_data(document_id, p.tenant, p.subject)
 
 
 @app.get("/api/chat/config")
@@ -264,37 +273,17 @@ def ask(body: Ask, p: Principal = Depends(principal)):
     except GuardrailUnavailable:
         raise HTTPException(503, "The workspace guardrail is unavailable.") from None
 
-    if settings().hitl_enabled and re.match(
-        r"^\s*(?:please\s+)?(?:delete|export|send\s+to|update\s+policy)\b",
-        body.question,
-        flags=re.IGNORECASE,
-    ):
-        with connection() as conn:
-            row = conn.execute(
-                """INSERT INTO approvals(tenant_id, requester, question, status)
-                VALUES (%s, %s, %s, %s)
-                RETURNING id""",
-                (p.tenant, p.subject, body.question, "pending"),
-            ).fetchone()
-
-            audit(
-                conn, p.subject, p.tenant, "approval_requested", {"id": str(row["id"])}
-            )
-
-        return {
-            "answer": "Your request was sent for administrator review.",
-            "sources": [],
-            "retrieved_sources": [],
-            "status": "pending_approval",
-            "approval_id": str(row["id"]),
-        }
-
     conversation_id = body.conversation_id or uuid.uuid4()
 
     try:
-        prior = history(p.tenant, p.subject, conversation_id)
+        prior = history(p.tenant, p.subject, conversation_id) if body.conversation_id else []
+        if body.conversation_id and not prior:
+            raise HTTPException(404, "Conversation not found. Start a new conversation or choose another room.")
         result = chat(p, body.question, prior)
-        save_turn(p.tenant, p.subject, conversation_id, body.question, result["answer"])
+        answer_id = save_turn(
+            p.tenant, p.subject, conversation_id, body.question, result["answer"], result["sources"],
+            resume=bool(prior),
+        )
     except GuardrailBlocked as exc:
         with connection() as conn:
             audit(
@@ -313,41 +302,60 @@ def ask(body: Ask, p: Principal = Depends(principal)):
         }
     except GuardrailUnavailable:
         raise HTTPException(503, "The workspace guardrail is unavailable.") from None
+    except HTTPException:
+        raise
     except Exception as exc:
-        log.exception("Chat request failed")
+        log.error("Chat request failed (%s)", type(exc).__name__)
         raise HTTPException(
             502,
             "Chat backend failed. Check the application logs for the failing dependency.",
         ) from exc
-    return {**result, "conversation_id": str(conversation_id)}
+    if answer_id is None:
+        raise HTTPException(409, "The conversation was deleted while the answer was being generated.")
+    return {**result, "conversation_id": str(conversation_id), "answer_id": str(answer_id)}
 
 
 @app.get("/api/conversations")
-def conversations(
-    before: int | None = Query(default=None, ge=1, le=2**63 - 1),
-    p: Principal = Depends(principal),
-):
-    return list_conversations(p.tenant, p.subject, before)
+def conversations(p: Principal = Depends(principal)):
+    return {"conversations": list_conversations(p.tenant, p.subject)}
 
 
 @app.get("/api/conversations/{conversation_id}/messages")
 def conversation_messages(
     conversation_id: uuid.UUID,
-    before: int | None = Query(default=None, ge=1, le=2**63 - 1),
     p: Principal = Depends(principal),
 ):
     return {
         "conversation_id": str(conversation_id),
-        **list_messages(p.tenant, p.subject, conversation_id, before),
+        "messages": list_messages(p.tenant, p.subject, conversation_id),
     }
+
+
+@app.delete("/api/conversations/{conversation_id}/messages", status_code=204)
+def delete_conversation(conversation_id: uuid.UUID, p: Principal = Depends(principal)):
+    discard_conversation(p.tenant, p.subject, conversation_id)
+
+
+def _owned_answer(conn, p: Principal, answer_id: int):
+    row = conn.execute(
+        """SELECT id FROM chat_messages
+           WHERE id=%s AND tenant_id=%s AND owner_sub=%s AND role='assistant'
+           FOR KEY SHARE""",
+        (answer_id, p.tenant, p.subject),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "Answer not found")
 
 
 @app.post("/api/feedback")
 def feedback(body: Feedback, p: Principal = Depends(principal)):
     with connection() as conn:
+        _owned_answer(conn, p, body.answer_id)
         conn.execute(
-            "INSERT INTO feedback(tenant_id,actor,rating,note) VALUES (%s,%s,%s,%s)",
-            (p.tenant, p.subject, body.rating, body.note),
+            """INSERT INTO feedback(tenant_id,actor,rating,note,answer_id) VALUES (%s,%s,%s,%s,%s)
+               ON CONFLICT (tenant_id,actor,answer_id) WHERE NOT superseded
+               DO UPDATE SET rating=excluded.rating,note=excluded.note""",
+            (p.tenant, p.subject, body.rating, body.note.strip(), body.answer_id),
         )
     return {"saved": True}
 
@@ -360,98 +368,11 @@ def metrics(p: Principal = Depends(admin_principal)):
             (p.tenant,),
         ).fetchall()
         fb = conn.execute(
-            "SELECT rating,count(*) AS total FROM feedback WHERE tenant_id=%s GROUP BY rating",
+            """SELECT rating,count(*) AS total FROM feedback
+               WHERE tenant_id=%s AND NOT superseded AND rating IN (-1, 1) GROUP BY rating""",
             (p.tenant,),
         ).fetchall()
     return {"documents": docs, "feedback": fb}
-
-
-# HITL (Human-in-the-loop) approval endpoints for admin users to review and approve or reject requests that require elevated permissions or actions.
-class ApprovalDecision(BaseModel):
-    approve: bool
-
-
-@app.get("/api/approvals")
-def list_approvals(p: Principal = Depends(admin_principal)):
-    with connection() as conn:
-        rows = conn.execute(
-            """SELECT a.id, COALESCE(requester.username, a.requester) AS requester, a.question,
-                      a.action, a.document_id, a.status, COALESCE(reviewer.username, a.reviewer) AS reviewer,
-                      a.created_at, a.reviewed_at
-               FROM approvals a
-               LEFT JOIN auth_users requester ON requester.id::text = a.requester
-               LEFT JOIN auth_users reviewer ON reviewer.id::text = a.reviewer
-               WHERE a.tenant_id=%s
-               ORDER BY a.created_at DESC LIMIT 100""",
-            (p.tenant,),
-        ).fetchall()
-    return {"approvals": rows}
-
-
-@app.post("/api/approvals/{approval_id}/decision")
-def decide(
-    approval_id: uuid.UUID, body: ApprovalDecision, p: Principal = Depends(admin_principal)
-):
-    with connection() as conn:
-        row = conn.execute(
-            "SELECT id,action,document_id FROM approvals WHERE id=%s AND tenant_id=%s AND status='pending' FOR UPDATE",
-            (approval_id, p.tenant),
-        ).fetchone()
-        if not row:
-            raise HTTPException(404, "Pending approval not found")
-        decision = "approved" if body.approve else "rejected"
-        conn.execute(
-            "UPDATE approvals SET status=%s,reviewer=%s,reviewed_at=now() WHERE id=%s",
-            (decision, p.subject, approval_id),
-        )
-        audit(
-            conn,
-            p.subject,
-            p.tenant,
-            "approval_decided",
-            {"id": str(approval_id), "approved": body.approve},
-        )
-    if not body.approve:
-        return {"status": "rejected", "executed": False}
-    if row["action"] != "delete_document" or not row["document_id"]:
-        return {"status": "approved", "executed": False}
-    try:
-        _delete_document_data(row["document_id"], p.tenant, p.subject)
-    except Exception as exc:
-        log.exception("Approved document deletion failed for approval %s", approval_id)
-        with connection() as conn:
-            conn.execute(
-                "UPDATE approvals SET status='execution_failed' WHERE id=%s AND tenant_id=%s",
-                (approval_id, p.tenant),
-            )
-            audit(
-                conn,
-                p.subject,
-                p.tenant,
-                "document_deletion_failed",
-                {
-                    "document_id": str(row["document_id"]),
-                    "approval_id": str(approval_id),
-                },
-            )
-        return {
-            "status": "execution_failed",
-            "executed": False,
-            "message": "Deletion failed. Check storage credentials and retry with a new approval.",
-        }
-    with connection() as conn:
-        conn.execute(
-            "UPDATE approvals SET status='executed' WHERE id=%s AND tenant_id=%s",
-            (approval_id, p.tenant),
-        )
-        audit(
-            conn,
-            p.subject,
-            p.tenant,
-            "document_deletion_executed",
-            {"document_id": str(row["document_id"]), "approval_id": str(approval_id)},
-        )
-    return {"status": "executed", "executed": True}
 
 
 @app.get("/api/admin/guardrails")
@@ -466,5 +387,4 @@ def guardrail_metrics(p: Principal = Depends(admin_principal)):
     return {
         "events": rows,
         "mode": "local_classifiers",
-        "managed_bedrock_guardrails": False,
     }
