@@ -1,0 +1,14 @@
+{
+	admin off
+	default_sni {$ATLAS_PUBLIC_IP}
+}
+
+{$ATLAS_PUBLIC_IP} {
+	tls {
+		issuer acme https://acme-v02.api.letsencrypt.org/directory {
+			profile shortlived
+		}
+	}
+
+	reverse_proxy 127.0.0.1:8000
+}

@@ -169,12 +169,13 @@ jobs:
           docker run -d \
             --name atlas-enterprise-ai \
             --restart unless-stopped \
+            --network host \
             --env-file /opt/atlas/.env \
             -e APP_REVISION="$GITHUB_SHA" \
             -e HF_HOME=/home/atlas/.cache/huggingface \
             --mount type=bind,src=/opt/atlas/hf-cache,dst=/home/atlas/.cache/huggingface \
-            -p 8000:8000 \
-            "$IMAGE"
+            "$IMAGE" uvicorn app.main:app --host 127.0.0.1 --port 8000 \
+              --proxy-headers --forwarded-allow-ips 127.0.0.1
 
       
       - name: Verify Deployment
