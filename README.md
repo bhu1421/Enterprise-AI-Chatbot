@@ -2,7 +2,9 @@
 
 Atlas is a knowledge assistant for a shared workspace. Upload company policies, handbooks, or other reference documents, then ask questions in plain language and get answers with citations to the source passages. Atlas uses retrieval-augmented generation (RAG) to find relevant text before generating an answer.
 
-An Atlas account is required to sign in. **[Open the live Atlas deployment](https://3.110.226.144/)**
+**[Open the live Atlas deployment](https://3.110.226.144/)**
+
+Sign in to the demo with username `atlas_user` and password `Atlas@123`.
 
 ## What you can do
 
