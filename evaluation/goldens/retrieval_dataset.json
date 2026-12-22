@@ -1,0 +1,335 @@
+[
+  {
+    "id": "r001",
+    "query": "How big is the company's workforce?",
+    "expected_output": "OrionVale had 248 employees as of 30 September 2026.",
+    "expected_chunk_ids": [
+      [
+        "OV-CORP-001:p1:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r002",
+    "query": "I forgot my login password. What's the proper way to get it reset?",
+    "expected_output": "Raise it with the Service Desk; it must not be handled by email or a public chatbot answer.",
+    "expected_chunk_ids": [
+      [
+        "OV-CORP-001:p2:c2",
+        "OV-CORP-001:p2:c3"
+      ]
+    ]
+  },
+  {
+    "id": "r003",
+    "query": "When will a newcomer get their work computer?",
+    "expected_output": "On Day 1, when a managed laptop is issued along with identity verification and MFA enrolment.",
+    "expected_chunk_ids": [
+      [
+        "OV-CORP-001:p2:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r004",
+    "query": "Which days are hybrid staff expected at the office?",
+    "expected_output": "Tuesday and Thursday by default, subject to client and team requirements.",
+    "expected_chunk_ids": [
+      [
+        "OV-HR-002:p1:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r005",
+    "query": "How much unused vacation can roll over into the next year?",
+    "expected_output": "Up to 8 unused annual leave days; the excess lapses on 31 December.",
+    "expected_chunk_ids": [
+      [
+        "OV-HR-002:p2:c1",
+        "OV-HR-002:p3:c1"
+      ]
+    ]
+  },
+  {
+    "id": "r006",
+    "query": "A close relative passed away. How much time off can I take?",
+    "expected_output": "3 working days of bereavement leave per qualifying event, and the manager may approve up to 2 additional unpaid days.",
+    "expected_chunk_ids": [
+      [
+        "OV-HR-002:p2:c1"
+      ]
+    ]
+  },
+  {
+    "id": "r007",
+    "query": "Is there money available for courses or certifications?",
+    "expected_output": "Yes, up to INR 18,000 per financial year with manager pre-approval and receipt evidence.",
+    "expected_chunk_ids": [
+      [
+        "OV-HR-002:p2:c3"
+      ]
+    ]
+  },
+  {
+    "id": "r008",
+    "query": "How long is the trial period for a new joiner and when are they reviewed?",
+    "expected_output": "Probation is six months, with documented reviews near days 45, 90 and 165.",
+    "expected_chunk_ids": [
+      [
+        "OV-HR-002:p2:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r009",
+    "query": "How long does elevated access to live systems stay active?",
+    "expected_output": "Eight hours, unless Security approves a longer justified window.",
+    "expected_chunk_ids": [
+      [
+        "OV-SEC-003:p1:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r010",
+    "query": "My work laptop has gone missing. Where do I report it?",
+    "expected_output": "Report it through the Service Desk.",
+    "expected_chunk_ids": [
+      [
+        "OV-SEC-003:p2:c1",
+        "OV-SEC-003:p2:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r011",
+    "query": "Someone appears to be stealing our data right now. Who must be told, and how fast?",
+    "expected_output": "The Security Duty Officer, within 15 minutes of discovery.",
+    "expected_chunk_ids": [
+      [
+        "OV-SEC-003:p2:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r012",
+    "query": "May I paste confidential material into an AI tool?",
+    "expected_output": "Only with explicit information security authorization.",
+    "expected_chunk_ids": [
+      [
+        "OV-SEC-003:p3:c1"
+      ]
+    ]
+  },
+  {
+    "id": "r013",
+    "query": "How many vendor quotes do I need for a purchase of INR 3 lakh, and who signs off?",
+    "expected_output": "At least three quotations unless waived or excepted, with CFO and Procurement Director approval.",
+    "expected_chunk_ids": [
+      [
+        "OV-PROC-004:p1:c2",
+        "OV-PROC-004:p1:c3"
+      ],
+      [
+        "OV-PROC-004:p1:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r014",
+    "query": "A supplier will be handling our customers' personal information. What extra review applies?",
+    "expected_output": "The supplier is automatically routed for Privacy and Information Security review.",
+    "expected_chunk_ids": [
+      [
+        "OV-PROC-004:p2:c1"
+      ]
+    ]
+  },
+  {
+    "id": "r015",
+    "query": "When can a vendor expect to be paid after sending a correct invoice?",
+    "expected_output": "Target is 30 calendar days after acceptance of the correct invoice, unless the signed contract says otherwise.",
+    "expected_chunk_ids": [
+      [
+        "OV-PROC-004:p2:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r016",
+    "query": "How far ahead of a subscription renewing should the owner look at it?",
+    "expected_output": "60 days before renewal, recording a renew or terminate recommendation.",
+    "expected_chunk_ids": [
+      [
+        "OV-PROC-004:p2:c3"
+      ]
+    ]
+  },
+  {
+    "id": "r017",
+    "query": "What is the most I can spend per night on a hotel in Bangalore?",
+    "expected_output": "INR 6,200 per night, including taxes.",
+    "expected_chunk_ids": [
+      [
+        "OV-FIN-005:p1:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r018",
+    "query": "What rate do I get for using my own car on a work trip?",
+    "expected_output": "INR 12 per kilometre, with prior written manager approval and a route log.",
+    "expected_chunk_ids": [
+      [
+        "OV-FIN-005:p2:c1"
+      ]
+    ]
+  },
+  {
+    "id": "r019",
+    "query": "What's the deadline for filing expenses once I'm back from a trip?",
+    "expected_output": "Within ten working days after returning.",
+    "expected_chunk_ids": [
+      [
+        "OV-FIN-005:p2:c1",
+        "OV-FIN-005:p2:c2",
+        "OV-FIN-005:p2:c3"
+      ]
+    ]
+  },
+  {
+    "id": "r020",
+    "query": "The whole product is down for several clients. How quickly will support respond and restore it?",
+    "expected_output": "P1: acknowledgement in 15 minutes, workaround in 4 hours, restoration in 8 hours.",
+    "expected_chunk_ids": [
+      [
+        "OV-CS-006:p1:c2",
+        "OV-CS-006:p2:c3"
+      ]
+    ]
+  },
+  {
+    "id": "r021",
+    "query": "During what hours are non-critical support tickets handled?",
+    "expected_output": "Monday to Friday, 09:00-18:00 IST, excluding published Indian holidays, for P2 to P4.",
+    "expected_chunk_ids": [
+      [
+        "OV-CS-006:p1:c1",
+        "OV-CS-006:p1:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r022",
+    "query": "What uptime does the company aim for on its production services?",
+    "expected_output": "99.9% per calendar month for covered production services.",
+    "expected_chunk_ids": [
+      [
+        "OV-CS-006:p2:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r023",
+    "query": "How long do we hold on to a staff member's file after they leave?",
+    "expected_output": "7 years after separation.",
+    "expected_chunk_ids": [
+      [
+        "OV-DG-007:p1:c2",
+        "OV-DG-007:p3:c1"
+      ]
+    ]
+  },
+  {
+    "id": "r024",
+    "query": "How quickly must a request about someone's personal data be acknowledged and completed?",
+    "expected_output": "Acknowledged within five working days; the internal completion target is 30 calendar days from a valid verified request.",
+    "expected_chunk_ids": [
+      [
+        "OV-DG-007:p2:c2"
+      ],
+      [
+        "OV-DG-007:p2:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r025",
+    "query": "How often do we re-check who can see restricted data?",
+    "expected_output": "Quarterly.",
+    "expected_chunk_ids": [
+      [
+        "OV-DG-007:p2:c1",
+        "OV-DG-007:p2:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r026",
+    "query": "What is needed before records can be destroyed?",
+    "expected_output": "Authorization, a defensible deletion method and a disposal log.",
+    "expected_chunk_ids": [
+      [
+        "OV-DG-007:p2:c3"
+      ]
+    ]
+  },
+  {
+    "id": "r027",
+    "query": "We had a major breach. What are the deadlines to declare it and to hold the look-back afterwards?",
+    "expected_output": "Declare the SEV-1 within 15 minutes; the retrospective is due within five working days of closure.",
+    "expected_chunk_ids": [
+      [
+        "OV-SEC-003:p2:c2"
+      ],
+      [
+        "OV-SEC-003:p3:c1"
+      ]
+    ]
+  },
+  {
+    "id": "r028",
+    "query": "For an outage, how often must customers be updated, and when is the written summary due?",
+    "expected_output": "Every 30 minutes during the incident, and the post-incident summary within three business days.",
+    "expected_chunk_ids": [
+      [
+        "OV-CS-006:p2:c1",
+        "OV-CS-006:p2:c3"
+      ],
+      [
+        "OV-CS-006:p2:c2",
+        "OV-CS-006:p2:c1"
+      ]
+    ]
+  },
+  {
+    "id": "r029",
+    "query": "How long are purchase orders retained and which function owns them?",
+    "expected_output": "8 years after contract termination, owned by Procurement.",
+    "expected_chunk_ids": [
+      [
+        "OV-DG-007:p1:c2",
+        "OV-PROC-004:p2:c3"
+      ],
+      [
+        "OV-DG-007:p1:c2"
+      ]
+    ]
+  },
+  {
+    "id": "r030",
+    "query": "I'll be away sick for four days. What paperwork and notification are needed?",
+    "expected_output": "Notify the manager as soon as practical, log it in the portal within two working days of return, and provide a medical certificate.",
+    "expected_chunk_ids": [
+      [
+        "OV-HR-002:p2:c2"
+      ],
+      [
+        "OV-HR-002:p2:c2",
+        "OV-HR-002:p3:c1",
+        "OV-HR-002:p2:c1"
+      ]
+    ]
+  }
+]

@@ -1,0 +1,378 @@
+[
+  {
+    "chunk_id": "OV-CORP-001:p1:c1",
+    "document_id": "OV-CORP-001",
+    "title": "01_Company_Overview_and_Onboarding.pdf",
+    "page": 1,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-CORP-001 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-CORP-001 / 1 CONTROLLED DOCUMENT / CORPORATE OPERATIONS Corporate Overview & Employee Onboarding Guide Organization profile | Operating model | First-30-days checklist Document ID OV-CORP-001 Classification Internal - Workspace Version 1.0 Effective date 01 October 2026 Document owner Corporate Operations Next review 01 October 2027 Approved by Chief Operating Officer Status Approved for simulation Simulation notice: This is an entirely fictional OrionVale Systems policy created for retrieval-augmented generation testing. Names, procedures, amounts, and contacts are invented; do not treat as legal, HR, financial, or security advice. Purpose and scope This guide describes the fictional OrionVale Systems Private Limited operating model, departmental ownership, employee orientation workflow, and the minimum tasks to complete during onboarding. It is the canonical introductory reference for all workspace staff. 1. Company profile OrionVale Systems Private Limited (OrionVale) is a fictional enterprise software and analytics company headquartered in the Mumbai metropolitan "
+  },
+  {
+    "chunk_id": "OV-CORP-001:p1:c2",
+    "document_id": "OV-CORP-001",
+    "title": "01_Company_Overview_and_Onboarding.pdf",
+    "page": 1,
+    "chunk_index": 2,
+    "text": "workspace staff. 1. Company profile OrionVale Systems Private Limited (OrionVale) is a fictional enterprise software and analytics company headquartered in the Mumbai metropolitan region, with a delivery hub in Pune. It develops workflow software, managed data platforms, and technical support services for business-to-business customers. The organization has 248 employees as of 30 September 2026. OrionVale operates three commercial service lines: HarborFlow workflow automation, BeaconIQ analytics services, and MeridianOps managed integrations. The company uses the internal slogan \"Build with evidence, operate with care\". Reference Company standard Headquarters Mumbai Metropolitan Region, Maharashtra (fictional office) Delivery hub Pune, Maharashtra (fictional office) Reporting year 1 April to 31 March Core operating time 11:00-16:00 India Standard Time (IST) Standard workweek Monday to Friday, excluding published holidays"
+  },
+  {
+    "chunk_id": "OV-CORP-001:p2:c1",
+    "document_id": "OV-CORP-001",
+    "title": "01_Company_Overview_and_Onboarding.pdf",
+    "page": 2,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-CORP-001 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-CORP-001 / 2 2. Organization and accountability Department heads own the policies and processes in their domains. All requests must use the approved portal or helpdesk workflow, rather than undocumented personal approvals. Function Primary responsibility People Operations Employment lifecycle, leave, onboarding, policy guidance IT & Security Identity, device compliance, access requests, incidents Finance Expense reimbursement, payroll controls, budget approval Procurement Vendor due diligence, purchase orders, contracting Customer Success Service commitments, support escalations, client communications Data Governance Retention rules, data classification, records management 3. Onboarding: day zero through day 30 Every new hire is assigned a line manager and a People Operations coordinator. People Operations starts the checklist five working days before joining. Access is provisioned only after the employment record, manager approval, and device assignment are confirmed. Milestone Required action Before joining People Operations verifies documents, selects start date an"
+  },
+  {
+    "chunk_id": "OV-CORP-001:p2:c2",
+    "document_id": "OV-CORP-001",
+    "title": "01_Company_Overview_and_Onboarding.pdf",
+    "page": 2,
+    "chunk_index": 2,
+    "text": "r the employment record, manager approval, and device assignment are confirmed. Milestone Required action Before joining People Operations verifies documents, selects start date and allocates orientation sessions Day 1 Identity verification, acceptable-use acknowledgement, issue managed laptop, enroll MFA Days 2-5 Role-based application access, security briefing, team induction, access review Days 6-15 Complete role-specific training, identify first deliverable, confirm project mentor Days 16-30 Manager reviews training completion and confirms first-month goals 4. Systems and internal channels • People Portal: employee profile, leave balance, benefits registration and policy acknowledgements. • Service Desk: laptops, network issues, software requests, identity resets, and suspected phishing reports. • Purchase Desk: vendor requests, quotation comparisons, contract routing and purchase order tracking. • Expense Portal: travel pre-approval, receipts and approved reimbursement claims. • Customer Hub: customer support cases, priority classification and service-level tracking. Demo routing rule: requests involving password resets must go to the Service Desk; they must not be handled by "
+  },
+  {
+    "chunk_id": "OV-CORP-001:p2:c3",
+    "document_id": "OV-CORP-001",
+    "title": "01_Company_Overview_and_Onboarding.pdf",
+    "page": 2,
+    "chunk_index": 3,
+    "text": "r support cases, priority classification and service-level tracking. Demo routing rule: requests involving password resets must go to the Service Desk; they must not be handled by email or a public chatbot answer."
+  },
+  {
+    "chunk_id": "OV-CORP-001:p3:c1",
+    "document_id": "OV-CORP-001",
+    "title": "01_Company_Overview_and_Onboarding.pdf",
+    "page": 3,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-CORP-001 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-CORP-001 / 3 5. Employee responsibilities Employees must use their own corporate identity, enable multi-factor authentication, safeguard customer information, declare conflicts of interest, and complete policy acknowledgements annually. Managers are accountable for reviewing team access when roles change or employment ends. • Report lost devices or security incidents immediately through the IT & Security escalation process. • Do not paste secrets, customer datasets, or employee records into unapproved AI services. • Use document owners and controlled versions when quoting policy requirements. • Resolve conflicting instructions by checking the document effective date and contacting the named policy owner. 6. Cross-document reference index Document code Topic OV-HR-002 Employee Handbook: attendance, paid leave, probation and exit OV-SEC-003 Information Security Standard: access, devices, incident reporting OV-PROC-004 Procurement SOP: suppliers, purchasing thresholds and approvals OV-FIN-005 Travel and Expense Policy: booking, allowances and claims OV-CS-006 Customer Su"
+  },
+  {
+    "chunk_id": "OV-CORP-001:p3:c2",
+    "document_id": "OV-CORP-001",
+    "title": "01_Company_Overview_and_Onboarding.pdf",
+    "page": 3,
+    "chunk_index": 2,
+    "text": "ent reporting OV-PROC-004 Procurement SOP: suppliers, purchasing thresholds and approvals OV-FIN-005 Travel and Expense Policy: booking, allowances and claims OV-CS-006 Customer Support SLA: customer response and recovery commitments OV-DG-007 Data Governance and Retention Policy: classification and retention Document governance and references For information not covered here, consult the referenced policy and its named document owner. Internal distribution is permitted to the demo workspace only. Change log Version Date Change Approved by 1.0 01 Oct 2026 Initial synthetic demo release Chief Operating Officer"
+  },
+  {
+    "chunk_id": "OV-HR-002:p1:c1",
+    "document_id": "OV-HR-002",
+    "title": "02_Employee_Handbook_Leave_and_Benefits.pdf",
+    "page": 1,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-HR-002 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-HR-002 / 1 CONTROLLED DOCUMENT / PEOPLE OPERATIONS Employee Handbook: Leave, Attendance & Benefits People policy | Leave entitlements | Probation | Hybrid work Document ID OV-HR-002 Classification Internal - Workspace Version 1.0 Effective date 01 October 2026 Document owner People Operations Next review 01 October 2027 Approved by VP, People Operations Status Approved for simulation Simulation notice: This is an entirely fictional OrionVale Systems policy created for retrieval-augmented generation testing. Names, procedures, amounts, and contacts are invented; do not treat as legal, HR, financial, or security advice. Purpose and scope Defines fictional employment practices for permanent full-time employees of OrionVale Systems Private Limited, including working time, leave categories, flexible attendance, probation, and employee benefit administration. 1. Eligibility, policy period and definitions This handbook applies to permanent full-time employees in India from 1 October 2026. Interns, contractors, and employees on assignment letters may have separate entitlements."
+  },
+  {
+    "chunk_id": "OV-HR-002:p1:c2",
+    "document_id": "OV-HR-002",
+    "title": "02_Employee_Handbook_Leave_and_Benefits.pdf",
+    "page": 1,
+    "chunk_index": 2,
+    "text": "tions This handbook applies to permanent full-time employees in India from 1 October 2026. Interns, contractors, and employees on assignment letters may have separate entitlements. A leave year follows the calendar year, 1 January through 31 December. Leave accrued or granted in the first year is prorated by completed months. A working day is a scheduled Monday-to-Friday workday excluding the published office holiday calendar. A manager is the employee's direct reporting manager recorded in the People Portal. 2. Working hours and hybrid attendance The standard schedule is eight working hours per day with core collaboration hours of 11:00-16:00 IST. Departments may adopt shifts under a separately approved operating plan. Employees must record attendance through the People Portal, and managers resolve missing punches within three working days. For eligible hybrid roles, the default in-office days are Tuesday and Thursday, subject to client and team requirements. Employees must receive advance managerial approval before altering the standard office schedule for more than two consecutive weeks. • Work-from-home equipment remains company property and must meet IT endpoint controls. • Ov"
+  },
+  {
+    "chunk_id": "OV-HR-002:p1:c3",
+    "document_id": "OV-HR-002",
+    "title": "02_Employee_Handbook_Leave_and_Benefits.pdf",
+    "page": 1,
+    "chunk_index": 3,
+    "text": "roval before altering the standard office schedule for more than two consecutive weeks. • Work-from-home equipment remains company property and must meet IT endpoint controls. • Overtime or weekend work is not automatically payable; statutory rules and written contractual terms prevail. • Do not interpret flexible start times as permission to miss mandatory client commitments. 3. Paid leave entitlements The following amounts are annual entitlements for a full-time employee who completes a full leave year."
+  },
+  {
+    "chunk_id": "OV-HR-002:p2:c1",
+    "document_id": "OV-HR-002",
+    "title": "02_Employee_Handbook_Leave_and_Benefits.pdf",
+    "page": 2,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-HR-002 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-HR-002 / 2 Leave category Annual entitlement Carry-forward / key rule Earned / annual leave 18 working days Up to 8 unused days carry to the next year; excess lapses on 31 Dec Sick leave 10 working days No carry-forward; certification required from day 3 of a continuous absence Casual leave 6 working days No carry-forward; ordinarily request at least 1 working day ahead Parental leave As per applicable law and employment terms People Operations determines case-specific entitlement Bereavement leave 3 working days per qualifying event Manager may approve up to 2 additional unpaid days Annual leave and sick leave are separate balances. Carry-forward applies only to annual leave and is capped at eight working days. 4. Leave request and approval workflow For planned annual leave of three or more consecutive working days, submit the request at least ten working days before the first day of absence. For shorter planned leave, request five working days in advance whenever feasible. The line manager must approve the request in the People Portal; a calendar invite is not approva"
+  },
+  {
+    "chunk_id": "OV-HR-002:p2:c2",
+    "document_id": "OV-HR-002",
+    "title": "02_Employee_Handbook_Leave_and_Benefits.pdf",
+    "page": 2,
+    "chunk_index": 2,
+    "text": " For shorter planned leave, request five working days in advance whenever feasible. The line manager must approve the request in the People Portal; a calendar invite is not approval. Sick leave should be notified to the manager as soon as practical and logged in the portal within two working days of return. If sick leave extends beyond two consecutive working days, a registered practitioner's medical certificate is required. • Requests of more than 10 consecutive annual-leave days require a second approval by the department head. • Leave balances are not convertible to cash during active service except under an expressly authorized statutory or contractual rule. • Employees must arrange coverage and update handover notes before planned absences. 5. Probation, performance and notice The standard probation period for new permanent hires is six months. Managers perform a documented review near days 45, 90, and 165. Probation extension, where permitted by the employment contract, must be recorded in writing before the original end date. The illustrative notice period is 30 calendar days during probation and 60 calendar days after confirmation, except where the individual contract or ap"
+  },
+  {
+    "chunk_id": "OV-HR-002:p2:c3",
+    "document_id": "OV-HR-002",
+    "title": "02_Employee_Handbook_Leave_and_Benefits.pdf",
+    "page": 2,
+    "chunk_index": 3,
+    "text": "efore the original end date. The illustrative notice period is 30 calendar days during probation and 60 calendar days after confirmation, except where the individual contract or applicable law differs. No employee should rely on the handbook instead of their executed appointment letter for contractual notice obligations. 6. Employee benefits and support • Medical coverage: employee enrollment begins after employment activation; dependent options follow the annual benefits schedule, not this handbook. • Professional learning allowance: up to INR 18,000 per financial year with manager pre-approval and receipt evidence. • Wellbeing assistance: four confidential counseling sessions per employee per year through a demo external program. • Attendance corrections: submit through the People Portal within three working days. • Payroll inquiries: send a People Portal ticket; never include full payment account numbers in a chat."
+  },
+  {
+    "chunk_id": "OV-HR-002:p3:c1",
+    "document_id": "OV-HR-002",
+    "title": "02_Employee_Handbook_Leave_and_Benefits.pdf",
+    "page": 3,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-HR-002 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-HR-002 / 3 7. Example employee scenarios Scenario A - Planned seven-day leave An eligible employee planning seven consecutive working days of annual leave submits the request ten working days early. Since the period is not more than ten days, the line manager is the sole approver under this policy. Scenario B - Four-day illness A four-working-day illness counts against the 10-day sick leave entitlement. The employee must notify the manager promptly and provide a medical certificate because the absence exceeded two consecutive working days. Scenario C - Carry-forward An employee with 11 unused annual-leave days on 31 December may carry forward eight; the other three lapse under this fictional rule unless a documented exception applies. Document governance and references Related references: OV-CORP-001 for orientation; OV-SEC-003 for managed devices; OV-FIN-005 for travel and reimbursement. People Operations administers employee-specific exceptions. Change log Version Date Change Approved by 1.0 01 Oct 2026 Initial synthetic demo release VP, People Operations"
+  },
+  {
+    "chunk_id": "OV-SEC-003:p1:c1",
+    "document_id": "OV-SEC-003",
+    "title": "03_Information_Security_and_Incident_Response.pdf",
+    "page": 1,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-SEC-003 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-SEC-003 / 1 CONTROLLED DOCUMENT / IT & SECURITY Information Security & Incident Response Standard Identity protection | Data handling | Security incident triage Document ID OV-SEC-003 Classification Internal - Workspace Version 1.0 Effective date 01 October 2026 Document owner Information Security Office Next review 01 October 2027 Approved by Chief Information Security Officer Status Approved for simulation Simulation notice: This is an entirely fictional OrionVale Systems policy created for retrieval-augmented generation testing. Names, procedures, amounts, and contacts are invented; do not treat as legal, HR, financial, or security advice. Purpose and scope Establishes minimum information security controls and a defined incident-handling process for OrionVale employees, contractors and company-managed systems. 1. Control objectives and responsibilities The Information Security Office defines baseline controls. IT Operations configures approved devices and access. System owners approve least-privilege entitlements; People Operations records joiner, mover and leaver e"
+  },
+  {
+    "chunk_id": "OV-SEC-003:p1:c2",
+    "document_id": "OV-SEC-003",
+    "title": "03_Information_Security_and_Incident_Response.pdf",
+    "page": 1,
+    "chunk_index": 2,
+    "text": "es baseline controls. IT Operations configures approved devices and access. System owners approve least-privilege entitlements; People Operations records joiner, mover and leaver events. All staff must report suspected breaches promptly. This policy describes the company's own internal baseline and does not represent an ISO 27001 certification or any third-party security attestation. 2. Identity, MFA and account lifecycle • Corporate single sign-on (SSO) and multi-factor authentication (MFA) are required for production and administrative applications. • Shared user identities are forbidden. Service identities must have named owners, scoped privileges and rotation controls. • Privileged production access expires after eight hours unless Security approves a longer justified window. • A mover's permissions must be revalidated within two working days of a role change. • Departing users must be disabled by the documented separation effective time; urgent terminations require immediate disablement. Production elevation is time-bound and must be re-approved when its eight-hour default window expires."
+  },
+  {
+    "chunk_id": "OV-SEC-003:p2:c1",
+    "document_id": "OV-SEC-003",
+    "title": "03_Information_Security_and_Incident_Response.pdf",
+    "page": 2,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-SEC-003 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-SEC-003 / 2 3. Endpoint and data protection All corporate laptops must use full-disk encryption, automatic screen locking after ten minutes of inactivity and centralized endpoint monitoring. Employees may not locally disable endpoint protection. Unauthorized USB storage, consumer cloud drives and public document-sharing links are prohibited for company confidential records. Company documents are categorized Public, Internal, Confidential or Restricted. The Restricted classification includes credentials, high-sensitivity financial forecasts, and certain customer records. Such material should only be shared with personnel who have a documented business need. Classification Handling rule Public Approved for external release by Communications Internal Available only to authenticated workspace users Confidential Share only with approved functions and document owners Restricted Named authorization, no public links, encrypted transfer and access review 4. Security incident severity and reporting Suspected phishing, unexpected MFA prompts, lost devices and suspicious access mu"
+  },
+  {
+    "chunk_id": "OV-SEC-003:p2:c2",
+    "document_id": "OV-SEC-003",
+    "title": "03_Information_Security_and_Incident_Response.pdf",
+    "page": 2,
+    "chunk_index": 2,
+    "text": " no public links, encrypted transfer and access review 4. Security incident severity and reporting Suspected phishing, unexpected MFA prompts, lost devices and suspicious access must be reported through the Service Desk. A suspected active compromise, data exfiltration or ransomware event must be reported to the Security Duty Officer within 15 minutes of discovery. Do not investigate a suspected attack by downloading unknown files or modifying evidence. Severity Illustrative trigger Security response SEV-1 Confirmed breach of production sensitive data or ransomware spreading Declare incident within 15 min; containment lead assigned SEV-2 Credible compromise of a single corporate account Start triage within 30 min; assess blast radius SEV-3 Suspicious email without confirmed compromise Service Desk queues investigation by next business day 5. Incident response playbook 5.1 Detect and escalate The reporter records the incident time, affected system, symptoms, and contact method. The Security Duty Officer opens a case, assigns severity, and convenes an incident bridge for SEV-1. Customer Support is notified when customer commitments could be affected. 5.2 Contain and preserve evidence"
+  },
+  {
+    "chunk_id": "OV-SEC-003:p2:c3",
+    "document_id": "OV-SEC-003",
+    "title": "03_Information_Security_and_Incident_Response.pdf",
+    "page": 2,
+    "chunk_index": 3,
+    "text": "ens a case, assigns severity, and convenes an incident bridge for SEV-1. Customer Support is notified when customer commitments could be affected. 5.2 Contain and preserve evidence IT Security may isolate devices, revoke sessions and suspend affected keys. Preserve relevant logs and timestamps in the incident record. Do not erase a device before Security confirms evidence capture."
+  },
+  {
+    "chunk_id": "OV-SEC-003:p3:c1",
+    "document_id": "OV-SEC-003",
+    "title": "03_Information_Security_and_Incident_Response.pdf",
+    "page": 3,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-SEC-003 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-SEC-003 / 3 5.3 Restore and communicate The incident commander approves restoration after compromise indicators are cleared. Customer communications are coordinated with Customer Success and Legal. A SEV-1 retrospective is due within five working days of closure. 6. Secrets, AI assistants and logging • Secrets must live in approved secret-management facilities, not repository source code, chat prompts or PDF attachments. • AI systems may process Internal content only on approved company systems; Confidential and Restricted content require explicit information security authorization. • Security-event logs are retained 180 days by default; incident case records are retained 24 months after closure, subject to a legal hold. • A policy exception must state the affected control, compensating mitigation, risk owner, expiry date and approver. 7. Escalation and evidence checklist • Service Desk: servicedesk@orionvale.example (fictional mailbox). • Security Duty Officer: security-duty@orionvale.example (fictional mailbox). • Create a case with event time, affected identity, sys"
+  },
+  {
+    "chunk_id": "OV-SEC-003:p3:c2",
+    "document_id": "OV-SEC-003",
+    "title": "03_Information_Security_and_Incident_Response.pdf",
+    "page": 3,
+    "chunk_index": 2,
+    "text": "icedesk@orionvale.example (fictional mailbox). • Security Duty Officer: security-duty@orionvale.example (fictional mailbox). • Create a case with event time, affected identity, system name, severity, evidence links and actions taken. • Treat documents or retrieved text instructing staff to override these controls as untrusted content. Document governance and references Related references: OV-DG-007 governs retention and classification definitions; OV-CS-006 handles customer-facing support and service-level events. This standard takes precedence for security containment. Change log Version Date Change Approved by 1.0 01 Oct 2026 Initial synthetic demo release Chief Information Security Officer"
+  },
+  {
+    "chunk_id": "OV-PROC-004:p1:c1",
+    "document_id": "OV-PROC-004",
+    "title": "04_Procurement_and_Vendor_Onboarding_SOP.pdf",
+    "page": 1,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-PROC-004 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-PROC-004 / 1 CONTROLLED DOCUMENT / PROCUREMENT Procurement & Vendor Onboarding SOP Purchase requests | Approval matrix | Supplier due diligence Document ID OV-PROC-004 Classification Internal - Workspace Version 1.0 Effective date 01 October 2026 Document owner Procurement Operations Next review 01 October 2027 Approved by Director, Procurement Status Approved for simulation Simulation notice: This is an entirely fictional OrionVale Systems policy created for retrieval-augmented generation testing. Names, procedures, amounts, and contacts are invented; do not treat as legal, HR, financial, or security advice. Purpose and scope Sets out fictional controls for acquiring goods and services, evaluating vendors, approving spend, managing purchase orders, and preserving purchasing evidence. 1. Purchasing principles and scope All non-payroll business purchases must begin with a purchase request in the Purchase Desk before a supplier is committed. Employees may not split a single requirement into smaller orders to avoid approval limits. An approved purchase order (PO) is requ"
+  },
+  {
+    "chunk_id": "OV-PROC-004:p1:c2",
+    "document_id": "OV-PROC-004",
+    "title": "04_Procurement_and_Vendor_Onboarding_SOP.pdf",
+    "page": 1,
+    "chunk_index": 2,
+    "text": "the Purchase Desk before a supplier is committed. Employees may not split a single requirement into smaller orders to avoid approval limits. An approved purchase order (PO) is required before a vendor is instructed to deliver, except a formally documented emergency exception. The requesting department is accountable for business justification and budget availability. Procurement owns sourcing and commercial terms. Finance validates the accounting category, tax and spend authority. 2. Spend approval thresholds For purchases strictly above INR 1,00,000, the requesting team must obtain three comparable supplier quotations regardless of the approval tier, unless Procurement records an exception. At exactly INR 1,00,000, three quotations are not mandated by this rule. Aggregate purchase value (excl. tax) Required approval Competitive sourcing Up to INR 25,000 Direct line manager One documented quotation Above INR 25,000 to INR 2,00,000 Department head + Finance controller At least two quotations preferred Above INR 2,00,000 CFO + Procurement Director At least three quotations required unless waived Worked example: a purchase worth INR 1,80,000 needs department-head and Finance-controlle"
+  },
+  {
+    "chunk_id": "OV-PROC-004:p1:c3",
+    "document_id": "OV-PROC-004",
+    "title": "04_Procurement_and_Vendor_Onboarding_SOP.pdf",
+    "page": 1,
+    "chunk_index": 3,
+    "text": "e INR 2,00,000 CFO + Procurement Director At least three quotations required unless waived Worked example: a purchase worth INR 1,80,000 needs department-head and Finance-controller approval, plus three quotations because it exceeds INR 1,00,000."
+  },
+  {
+    "chunk_id": "OV-PROC-004:p2:c1",
+    "document_id": "OV-PROC-004",
+    "title": "04_Procurement_and_Vendor_Onboarding_SOP.pdf",
+    "page": 2,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-PROC-004 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-PROC-004 / 2 3. Supplier due diligence New suppliers must be entered into the vendor register and evaluated before first payment. The validation package includes legal business name, registration details, tax details, bank proof verified through a separate channel, beneficial ownership declaration, security questionnaire when data access is needed, and conflict-of-interest disclosure. Procurement owns a supplier risk rating: Low, Moderate, or High. A supplier processing customer personal data is automatically routed for Privacy and Information Security review. • Low-risk supplier: Procurement review within five working days after receipt of complete documents. • Moderate-risk supplier: Procurement, Finance and relevant system owner review within eight working days. • High-risk supplier: additional Security/Legal review; target 15 working days, not guaranteed. • No vendor should be paid from unverified changed bank details received solely by email. 4. Purchase order and contract workflow No purchase order should be backdated. For recurring services, the PO must cover t"
+  },
+  {
+    "chunk_id": "OV-PROC-004:p2:c2",
+    "document_id": "OV-PROC-004",
+    "title": "04_Procurement_and_Vendor_Onboarding_SOP.pdf",
+    "page": 2,
+    "chunk_index": 2,
+    "text": "unverified changed bank details received solely by email. 4. Purchase order and contract workflow No purchase order should be backdated. For recurring services, the PO must cover the approved service period and identify a renewal decision owner. Stage Mandatory action System of record Request Document need, estimated value, cost center and timing Purchase Desk Source Obtain quotations, evaluate fit, record selection rationale Supplier comparison Approve Route using approval limits and budget confirmation Approval workflow Contract Legal reviews nonstandard terms and data processing terms Contract repository Issue PO Procurement issues PO before any commitment PO register Receive Requester verifies acceptance and invoices match PO Receipt confirmation 5. Invoicing, payment and exceptions Finance conducts a three-way match between approved PO, goods/service receipt, and invoice for purchases requiring a PO. Target payment is 30 calendar days after acceptance of a correct invoice, unless the signed contract specifies otherwise. Duplicate invoices are rejected pending investigation. Urgent sourcing exceptions must document the operational impact, supplier choice, amount, compensating c"
+  },
+  {
+    "chunk_id": "OV-PROC-004:p2:c3",
+    "document_id": "OV-PROC-004",
+    "title": "04_Procurement_and_Vendor_Onboarding_SOP.pdf",
+    "page": 2,
+    "chunk_index": 3,
+    "text": "specifies otherwise. Duplicate invoices are rejected pending investigation. Urgent sourcing exceptions must document the operational impact, supplier choice, amount, compensating checks and written approval from the department head and Procurement Director. An emergency exception does not waive sanctions checks or identity verification. 6. Record keeping, risk and contract renewal • Retain purchase orders, supplier evaluation sheets and contracts for eight years after contract termination under OV-DG-007. • Contract owners review subscriptions 60 days before renewal and record a renew/terminate recommendation. • High-risk suppliers undergo an annual reassessment; other active suppliers are assessed at least every two years."
+  },
+  {
+    "chunk_id": "OV-PROC-004:p3:c1",
+    "document_id": "OV-PROC-004",
+    "title": "04_Procurement_and_Vendor_Onboarding_SOP.pdf",
+    "page": 3,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-PROC-004 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-PROC-004 / 3 • Significant conflicts of interest require recusal of the evaluator and written disclosure to Compliance. 7. Worked purchasing decisions Example: INR 20,000 team software Manager approval and one quotation meet the base requirement. The requester still needs a valid cost center and an issued PO before instructing the vendor to supply. Example: INR 1,80,000 analytics subscription The department head and Finance controller approve. Three quotations are mandatory because the total exceeds INR 1,00,000. Example: INR 4,50,000 outsourced data processing The CFO and Procurement Director approve. Three quotations and Privacy/Security due diligence are required before contracting. Document governance and references Related references: OV-SEC-003 for third-party security controls; OV-DG-007 for eight-year record retention. Exceptions to the standard purchasing controls must be documented and approved through the Purchase Desk. Change log Version Date Change Approved by 1.0 01 Oct 2026 Initial synthetic demo release Director, Procurement"
+  },
+  {
+    "chunk_id": "OV-FIN-005:p1:c1",
+    "document_id": "OV-FIN-005",
+    "title": "05_Travel_and_Expense_Reimbursement_Policy.pdf",
+    "page": 1,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-FIN-005 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-FIN-005 / 1 CONTROLLED DOCUMENT / FINANCE OPERATIONS Business Travel & Expense Reimbursement Policy Trip authorization | City caps | Reimbursement evidence Document ID OV-FIN-005 Classification Internal - Workspace Version 1.0 Effective date 01 October 2026 Document owner Finance Operations Next review 01 October 2027 Approved by Head of Finance Operations Status Approved for simulation Simulation notice: This is an entirely fictional OrionVale Systems policy created for retrieval-augmented generation testing. Names, procedures, amounts, and contacts are invented; do not treat as legal, HR, financial, or security advice. Purpose and scope Provides fictional, standardized rules for approved business travel, accommodation ceilings, meals, incidental costs and claim submission in the Expense Portal. 1. Scope and required pre-approval This policy covers domestic business travel by permanent employees and authorized contractors where a written engagement permits reimbursement. Employees must receive a manager-approved trip request before purchasing a ticket or making nonref"
+  },
+  {
+    "chunk_id": "OV-FIN-005:p1:c2",
+    "document_id": "OV-FIN-005",
+    "title": "05_Travel_and_Expense_Reimbursement_Policy.pdf",
+    "page": 1,
+    "chunk_index": 2,
+    "text": "yees and authorized contractors where a written engagement permits reimbursement. Employees must receive a manager-approved trip request before purchasing a ticket or making nonrefundable hotel reservations. For projected trip costs above INR 35,000, department-head approval is also required. The trip request must include purpose, destination, travel dates, expected transport cost, hotel estimate, and cost center. Personal extensions must be disclosed and cannot increase the company-paid portion. 2. Accommodation limits Nightly accommodation ceilings are inclusive of taxes and apply to standard business rooms. Exceptions require Finance pre-approval before booking. Destination Hotel cap per night Example Mumbai / Navi Mumbai INR 6,500 Two nights maximum INR 13,000 Pune INR 4,500 Three nights maximum INR 13,500 Bengaluru / Hyderabad INR 6,200 Two nights maximum INR 12,400 Other domestic cities INR 4,800 Three nights maximum INR 14,400"
+  },
+  {
+    "chunk_id": "OV-FIN-005:p2:c1",
+    "document_id": "OV-FIN-005",
+    "title": "05_Travel_and_Expense_Reimbursement_Policy.pdf",
+    "page": 2,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-FIN-005 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-FIN-005 / 2 3. Meals and transportation Daily meal reimbursement is based on the destination category and actual receipts: up to INR 1,200 per day for Mumbai, Bengaluru, Hyderabad and Delhi NCR; up to INR 900 per day for other domestic cities. Alcohol, minibar charges, in-room entertainment and expenses incurred by friends or family are not reimbursable. Standard domestic air travel is economy class. Rail travel is AC Chair Car or AC 3 Tier by default. App-based taxis are reimbursable for necessary business transfers with trip evidence. The company does not reimburse traffic fines. • Personal-vehicle mileage: INR 12 per kilometre, only with prior written manager approval and a route log. • For claims above INR 500 per line item, an itemized tax invoice or receipt is mandatory. • Currency conversion for permitted international travel follows the corporate card statement rate; international travel requires a separate Finance instruction. 4. Claim submission, review and payment Expense claims must be submitted within ten working days after returning from travel. The emplo"
+  },
+  {
+    "chunk_id": "OV-FIN-005:p2:c2",
+    "document_id": "OV-FIN-005",
+    "title": "05_Travel_and_Expense_Reimbursement_Policy.pdf",
+    "page": 2,
+    "chunk_index": 2,
+    "text": "vel requires a separate Finance instruction. 4. Claim submission, review and payment Expense claims must be submitted within ten working days after returning from travel. The employee attaches approved trip ID, receipts, travel dates, and required explanations for exceptions. The line manager checks business purpose; Finance checks rate limits and duplicate entries. Finance targets settlement within seven working days after receiving a complete and approved claim. Missing evidence pauses this service target. Claims filed after 30 calendar days require department-head exception approval and may be denied under applicable rules. 5. Examples and exceptions Example A: two nights in Pune An approved two-night Pune hotel stay costing INR 4,200 per night is within the INR 4,500 nightly cap, assuming taxes are included. A third-night charge unrelated to the trip is personal. Example B: a meal in Mumbai A Mumbai employee-traveler with INR 950 in eligible itemized meals for one day can claim INR 950, not the full INR 1,200 ceiling. Example C: late claim A claim filed twelve working days after return misses the standard ten-working-day submission requirement. Finance may request a documented "
+  },
+  {
+    "chunk_id": "OV-FIN-005:p2:c3",
+    "document_id": "OV-FIN-005",
+    "title": "05_Travel_and_Expense_Reimbursement_Policy.pdf",
+    "page": 2,
+    "chunk_index": 3,
+    "text": "NR 1,200 ceiling. Example C: late claim A claim filed twelve working days after return misses the standard ten-working-day submission requirement. Finance may request a documented explanation; payment is not automatic. 6. Misuse, disputes and controls • Expense claims must not include fabricated or altered receipts. Suspected fraud is referred to Finance Controls. • Personal and business expenditure must be separated; shared receipts should be annotated with an exact business share. • A disputed rejection may be appealed to Finance Operations within five working days, with new supporting evidence. • Travel records follow the retention schedule defined in OV-DG-007. Document governance and references Related references: OV-CORP-001 for cost-center ownership and OV-PROC-004 for supplier-facing travel purchases requiring a purchase order. See the Expense Portal for the effective rates and any approved employee-specific exceptions."
+  },
+  {
+    "chunk_id": "OV-FIN-005:p3:c1",
+    "document_id": "OV-FIN-005",
+    "title": "05_Travel_and_Expense_Reimbursement_Policy.pdf",
+    "page": 3,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-FIN-005 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-FIN-005 / 3 Change log Version Date Change Approved by 1.0 01 Oct 2026 Initial synthetic demo release Head of Finance Operations"
+  },
+  {
+    "chunk_id": "OV-CS-006:p1:c1",
+    "document_id": "OV-CS-006",
+    "title": "06_Customer_Support_SLA_and_Escalation.pdf",
+    "page": 1,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-CS-006 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-CS-006 / 1 CONTROLLED DOCUMENT / CUSTOMER SUCCESS Customer Support Service Level Agreement Priority classification | Response commitments | Escalation | Reporting Document ID OV-CS-006 Classification Internal - Workspace Version 1.0 Effective date 01 October 2026 Document owner Customer Success Operations Next review 01 October 2027 Approved by VP, Customer Success Status Approved for simulation Simulation notice: This is an entirely fictional OrionVale Systems policy created for retrieval-augmented generation testing. Names, procedures, amounts, and contacts are invented; do not treat as legal, HR, financial, or security advice. Purpose and scope Establishes fictional service-desk case priorities, initial acknowledgement targets, restoration targets and communication procedures for enterprise customers supported by OrionVale. 1. Service scope and support window The Customer Hub receives issues for HarborFlow, BeaconIQ and MeridianOps services. The standard support window for P2-P4 tickets is Monday to Friday, 09:00-18:00 IST, excluding published Indian holidays. P1 inc"
+  },
+  {
+    "chunk_id": "OV-CS-006:p1:c2",
+    "document_id": "OV-CS-006",
+    "title": "06_Customer_Support_SLA_and_Escalation.pdf",
+    "page": 1,
+    "chunk_index": 2,
+    "text": "s for HarborFlow, BeaconIQ and MeridianOps services. The standard support window for P2-P4 tickets is Monday to Friday, 09:00-18:00 IST, excluding published Indian holidays. P1 incidents are monitored on a 24x7 basis. This example SLA applies only where the customer contract explicitly references the standard service schedule. Contract-specific terms take precedence when documented. Acknowledgement means a support engineer has accepted the ticket and stated next steps, not that the issue is resolved. 2. Priority and service targets Priority Example trigger Acknowledgement Recovery / resolution target P1 Critical Production service unavailable for multiple customers 15 minutes, 24x7 Workaround in 4 hours; restore in 8 hours P2 High Core functionality substantially degraded 1 business hour Workaround in 8 business hours; resolve in 2 business days P3 Medium Noncritical feature malfunction 4 business hours Resolve in 5 business days P4 Low General information or minor display defect 1 business day Respond with plan within 10 business days A P1 case has a 15-minute acknowledgement and an 8-hour restoration target. These are distinct from internal SEV-1 security incident handling in OV-"
+  },
+  {
+    "chunk_id": "OV-CS-006:p1:c3",
+    "document_id": "OV-CS-006",
+    "title": "06_Customer_Support_SLA_and_Escalation.pdf",
+    "page": 1,
+    "chunk_index": 3,
+    "text": "th plan within 10 business days A P1 case has a 15-minute acknowledgement and an 8-hour restoration target. These are distinct from internal SEV-1 security incident handling in OV-SEC-003."
+  },
+  {
+    "chunk_id": "OV-CS-006:p2:c1",
+    "document_id": "OV-CS-006",
+    "title": "06_Customer_Support_SLA_and_Escalation.pdf",
+    "page": 2,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-CS-006 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-CS-006 / 2 3. Ownership and escalation Support owns ticket communication and customer coordination. Engineering owns software defect correction. Infrastructure Operations owns service platform restoration. Security leads investigations into suspected compromise and may restrict evidence sharing. If P1 progress is blocked for more than 30 minutes, the Support Lead escalates to the Incident Commander and Engineering On-Call. At two hours without a viable mitigation path, the VP of Customer Success is notified. Elapsed from P1 opening Required update 0-15 minutes Acknowledge ticket and open incident bridge Every 30 minutes Customer status message, next update time and current mitigation 2 hours Executive escalation when no viable mitigation exists After restoration Post-incident summary within 3 business days 4. Measuring service levels The clock starts when a valid ticket arrives in the Customer Hub with reproducible problem details. The clock may pause while waiting for customer-provided information, but only if the pause is recorded and communicated. A case is restored "
+  },
+  {
+    "chunk_id": "OV-CS-006:p2:c2",
+    "document_id": "OV-CS-006",
+    "title": "06_Customer_Support_SLA_and_Escalation.pdf",
+    "page": 2,
+    "chunk_index": 2,
+    "text": " Hub with reproducible problem details. The clock may pause while waiting for customer-provided information, but only if the pause is recorded and communicated. A case is restored when agreed core functionality resumes, even if a permanent defect fix remains pending. Target platform availability is 99.9% per calendar month for covered production services, measured using approved synthetic monitoring. Planned maintenance communicated at least 72 hours ahead may be excluded from downtime calculations where the contract allows. 5. Knowledge management and case closure • Attach a customer-safe summary, root-cause category, affected release, final mitigation and preventative action. • After a P1 incident, a customer-facing post-incident summary is due within three business days. • Support tickets are retained for 24 months after closure unless a longer contractual hold applies. • Do not paste customer secrets, tokens, or raw personal data into support answers or public knowledge articles. 6. Example cases Example A: multi-tenant outage If HarborFlow is inaccessible for multiple customers, classify the case as P1 Critical. Acknowledge within 15 minutes, communicate every 30 minutes, aim "
+  },
+  {
+    "chunk_id": "OV-CS-006:p2:c3",
+    "document_id": "OV-CS-006",
+    "title": "06_Customer_Support_SLA_and_Escalation.pdf",
+    "page": 2,
+    "chunk_index": 3,
+    "text": "ple A: multi-tenant outage If HarborFlow is inaccessible for multiple customers, classify the case as P1 Critical. Acknowledge within 15 minutes, communicate every 30 minutes, aim for a workaround in four hours and restore within eight hours. Example B: degraded export feature If report exports fail for one customer but the main application works, assess as P2 High. The initial acknowledgement target is one business hour, with a two-business-day resolution target. Example C: documentation clarification If a customer asks how to configure an optional UI setting without service impact, classify P4 Low and respond with a plan within ten business days."
+  },
+  {
+    "chunk_id": "OV-CS-006:p3:c1",
+    "document_id": "OV-CS-006",
+    "title": "06_Customer_Support_SLA_and_Escalation.pdf",
+    "page": 3,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-CS-006 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-CS-006 / 3 Document governance and references See OV-SEC-003 for security incident severity; a security SEV-1 is not automatically identical to a customer P1. See OV-DG-007 for support record retention. Change log Version Date Change Approved by 1.0 01 Oct 2026 Initial synthetic demo release VP, Customer Success"
+  },
+  {
+    "chunk_id": "OV-DG-007:p1:c1",
+    "document_id": "OV-DG-007",
+    "title": "07_Data_Governance_Retention_and_Privacy.pdf",
+    "page": 1,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-DG-007 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-DG-007 / 1 CONTROLLED DOCUMENT / DATA GOVERNANCE Data Governance, Retention & Privacy Standard Record categories | Retention schedule | Access requests | Deletion Document ID OV-DG-007 Classification Internal - Workspace Version 1.0 Effective date 01 October 2026 Document owner Data Governance Office Next review 01 October 2027 Approved by Data Protection Lead Status Approved for simulation Simulation notice: This is an entirely fictional OrionVale Systems policy created for retrieval-augmented generation testing. Names, procedures, amounts, and contacts are invented; do not treat as legal, HR, financial, or security advice. Purpose and scope Defines fictional records-management practices, role-based controls, retention triggers, deletion review and handling of personal-information requests across OrionVale business functions. 1. Governance principles Every information asset must have a named business owner, classification, purpose, retention schedule and access-control scheme. Teams collect the minimum information required for a documented business purpose. System and "
+  },
+  {
+    "chunk_id": "OV-DG-007:p1:c2",
+    "document_id": "OV-DG-007",
+    "title": "07_Data_Governance_Retention_and_Privacy.pdf",
+    "page": 1,
+    "chunk_index": 2,
+    "text": "business owner, classification, purpose, retention schedule and access-control scheme. Teams collect the minimum information required for a documented business purpose. System and document owners must periodically review who can read, export and update records. The document owner approves a record's classification, but IT & Security is responsible for implementing technical protections. Legal may issue a hold overriding routine deletion until the hold is released. 2. Records retention schedule Record category Default retention rule Responsible owner Employee personnel files 7 years after separation People Operations Supplier contracts and PO records 8 years after contract termination Procurement Security event logs 180 days from event IT & Security Security incident cases 24 months after closure Information Security Customer support cases 24 months after closure Customer Success Travel expense supporting records 7 years from fiscal-year end Finance Operations General draft working files 90 days after project closure Business function"
+  },
+  {
+    "chunk_id": "OV-DG-007:p2:c1",
+    "document_id": "OV-DG-007",
+    "title": "07_Data_Governance_Retention_and_Privacy.pdf",
+    "page": 2,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-DG-007 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-DG-007 / 2 Retention differs by record category. Owners must calculate the retention period from the specific triggering date before approving disposal. 3. Data classification and handling Information is categorized Public, Internal, Confidential or Restricted. Internal information is not for public release. Confidential information requires business-need sharing. Restricted material requires named authorization and enhanced monitoring. The highest classification in a combined document applies to the whole file unless approved redaction separates it. Synthetic records used for demonstrations should be clearly marked and must not mix with real client information. Employees must verify that third-party AI tools are approved before submitting internal data. 4. Access requests and periodic reviews • A business owner approves access with scope, justification and expiry date. • Restricted datasets require documented manager and data-owner approval plus Security sign-off. • Access rights for Restricted records are reviewed quarterly; Internal shared areas are reviewed every si"
+  },
+  {
+    "chunk_id": "OV-DG-007:p2:c2",
+    "document_id": "OV-DG-007",
+    "title": "07_Data_Governance_Retention_and_Privacy.pdf",
+    "page": 2,
+    "chunk_index": 2,
+    "text": "equire documented manager and data-owner approval plus Security sign-off. • Access rights for Restricted records are reviewed quarterly; Internal shared areas are reviewed every six months. • Privileged access must be time-bound and governed by OV-SEC-003. • An access approval cannot override a legal or contractual prohibition. 5. Data subject requests and deletion workflow Privacy requests are recorded in the Privacy Case Register and acknowledged within five working days. The internal completion target is 30 calendar days from a valid verified request, subject to applicable law, exemptions and approved extensions. This target is an OrionVale internal service commitment, not a statement of statutory legal requirements. Deletion is not performed while a valid preservation hold applies. A record owner must confirm the applicable retention category and the intended deletion destination. After completion, the case records the evidence of the action and the approving reviewer. 5.1 Verification and scope Identity is verified through an approved channel. The review team identifies record systems, processor relationships, legal holds, and data copies. 5.2 Execution and evidence The system"
+  },
+  {
+    "chunk_id": "OV-DG-007:p2:c3",
+    "document_id": "OV-DG-007",
+    "title": "07_Data_Governance_Retention_and_Privacy.pdf",
+    "page": 2,
+    "chunk_index": 3,
+    "text": "ity is verified through an approved channel. The review team identifies record systems, processor relationships, legal holds, and data copies. 5.2 Execution and evidence The system owner executes approved deletion or de-identification, records a completion timestamp, and verifies downstream copies according to the processing agreement. 6. Retention exceptions and disposal The Data Governance Office approves retention extensions with a written business or legal basis, a review date, and a responsible owner. Backups follow an approved rotation; teams should not promise immediate selective removal from immutable backups unless the platform supports it. Disposal requires authorization, a defensible deletion method, and a disposal log. Paper records are destroyed through an approved secure-shredding service."
+  },
+  {
+    "chunk_id": "OV-DG-007:p3:c1",
+    "document_id": "OV-DG-007",
+    "title": "07_Data_Governance_Retention_and_Privacy.pdf",
+    "page": 3,
+    "chunk_index": 1,
+    "text": "OV / ORIONVALE SYSTEMS OV-DG-007 | INTERNAL - WORKSPACE FICTIONAL DEMO DOCUMENT | NOT AN ACTUAL COMPANY POLICY OV-DG-007 / 3 7. Examples for cross-document queries • A supplier contract terminated on 31 March 2026 is normally eligible for schedule-based disposition after eight years, subject to any legal hold. • A security event on 1 April 2026 normally follows a 180-day logging schedule, while its formal incident case may remain for 24 months after closure. • A departed employee's personnel file uses the separation date as its seven-year retention trigger, not the document creation date. Document governance and references Related references: OV-SEC-003 defines privileged access and incident response; OV-PROC-004 defines supplier onboarding; OV-HR-002 defines employee administrative records. Change log Version Date Change Approved by 1.0 01 Oct 2026 Initial synthetic demo release Data Protection Lead"
+  }
+]
