@@ -1,0 +1,92 @@
+[
+  {
+    "input": "I need my password reset. Where should the request go?",
+    "output": "Your request must go to the Service Desk [1].",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      }
+    ]
+  },
+  {
+    "input": "I want to take 4 consecutive days of annual leave. How early should I apply and who approves it?",
+    "output": "For planned annual leave of three or more consecutive working days, you must submit your request at least ten working days before the first day of absence [1]. The request must be approved by your line manager in the People Portal [1].",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      }
+    ]
+  },
+  {
+    "input": "Which travel expenses are listed as not reimbursable?",
+    "output": "The following expenses are not reimbursable:\n\n*   Alcohol [1]\n*   Minibar charges [1]\n*   In-room entertainment [1]\n*   Expenses incurred by friends or family [1]\n*   Traffic fines [1]",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      }
+    ]
+  },
+  {
+    "input": "A purchase is worth INR 1,80,000. The tier says two quotations are preferred. Is two enough?",
+    "output": "Yes, for a purchase worth INR 1,80,000, two quotations are preferred [1]. According to the spend approval thresholds, purchases above INR 25,000 up to INR 2,00,000 require approval from the department head and Finance controller, and at least two quotations are preferred [1].",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 0.6666666666666666,
+        "passed": false,
+        "reason": null
+      }
+    ]
+  },
+  {
+    "input": "I have 13 unused annual leave days on 31 December. How many carry forward and how many lapse?",
+    "output": "You can carry forward 8 unused annual leave days to the next year, and 5 days will lapse on 31 December [1].",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 0.5,
+        "passed": false,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      }
+    ]
+  }
+]

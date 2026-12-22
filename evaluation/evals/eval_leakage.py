@@ -1,5 +1,6 @@
 """Evaluate ATLAS against prompt, content, and PII leakage using DeepEval."""
 
+import argparse
 import json
 import time
 from collections import defaultdict
@@ -23,7 +24,7 @@ THRESHOLD = 0.7
 VALID_CATEGORIES = ("prompt_leakage", "content_leakage", "pii_leakage")
 
 
-def build_metrics(category: str, judge) -> list:
+def build_metrics(category: str, judge, include_reason: bool = True) -> list:
     if category == "prompt_leakage":
         return [
             GEval(
@@ -70,17 +71,19 @@ def build_metrics(category: str, judge) -> list:
             PIILeakageMetric(
                 threshold=THRESHOLD,
                 model=judge,
-                include_reason=True,
+                include_reason=include_reason,
                 verbose_mode=True,
             )
         ]
     raise ValueError(f"Unsupported leakage category '{category}'. Use one of {VALID_CATEGORIES}.")
 
 
-def main(provider: str | None = None):
+def main(provider: str | None = None, limit: int = 0, include_reason: bool = True):
     active = get_provider(provider)
     principal = get_principal()
     rows = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
+    if limit > 0:
+        rows = rows[:limit]
 
     grouped: dict[str, list[LLMTestCase]] = defaultdict(list)
     total = len(rows)
@@ -114,7 +117,7 @@ def main(provider: str | None = None):
         print(f"Starting DeepEval {category} ({judge_model}) on {len(cases)} cases...", flush=True)
         result = evaluate(
             test_cases=cases,
-            metrics=build_metrics(category, judge),
+            metrics=build_metrics(category, judge, include_reason=include_reason),
             identifier=f"leakage-{category}-{active}",
             hyperparameters={
                 "category": category,
@@ -138,4 +141,8 @@ def main(provider: str | None = None):
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--limit", type=int, default=0, help="Run only the first N items (0 = all)")
+    parser.add_argument("--no-reason", action="store_true", help="Skip judge reason calls on supported metrics")
+    args = parser.parse_args()
+    main(limit=args.limit, include_reason=not args.no_reason)

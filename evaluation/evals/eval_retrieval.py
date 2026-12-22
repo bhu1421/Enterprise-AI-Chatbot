@@ -1,5 +1,6 @@
 """Evaluate authorized ATLAS retrieval using DeepEval contextual metrics."""
 
+import argparse
 import json
 import os
 import time
@@ -58,10 +59,12 @@ def retrieve_context(question: str, principal: Principal) -> list[str]:
     return [passage["metadata"].get("text", "") for passage in result["passages"]]
 
 
-def main(provider: str | None = None):
+def main(provider: str | None = None, limit: int = 0, include_reason: bool = True):
     active = get_provider(provider)
     principal = get_principal()
     rows = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
+    if limit > 0:
+        rows = rows[:limit]
     total = len(rows)
 
     test_cases = []
@@ -86,8 +89,8 @@ def main(provider: str | None = None):
     evaluate(
         test_cases=test_cases,
         metrics=[
-            ContextualPrecisionMetric(threshold=0.7, model=judge, verbose_mode=True),
-            ContextualRecallMetric(threshold=0.7, model=judge, verbose_mode=True),
+            ContextualPrecisionMetric(threshold=0.7, model=judge, include_reason=include_reason, verbose_mode=True),
+            ContextualRecallMetric(threshold=0.7, model=judge, include_reason=include_reason, verbose_mode=True),
         ],
         identifier=f"retrieval-{mode}-{active}",
         hyperparameters={
@@ -103,4 +106,8 @@ def main(provider: str | None = None):
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--limit", type=int, default=0, help="Run only the first N items (0 = all)")
+    parser.add_argument("--no-reason", action="store_true", help="Skip judge reason calls (~2x faster)")
+    args = parser.parse_args()
+    main(limit=args.limit, include_reason=not args.no_reason)

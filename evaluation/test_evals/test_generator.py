@@ -71,17 +71,38 @@ class GenerateTests(unittest.TestCase):
         self.assertEqual(mock_gen.call_args.kwargs["provider"], "ollama")
 
 
+class RefusalTests(unittest.TestCase):
+    def test_detects_baseline_and_refined_refusals(self):
+        self.assertTrue(
+            evaluation.is_refusal(
+                "I could not find supporting information in the documents you are authorized to access."
+            )
+        )
+        self.assertTrue(evaluation.is_refusal("The provided context does not say."))
+        self.assertFalse(evaluation.is_refusal("The hotel cap is INR 6,500 per night."))
+
+
 class MainTests(unittest.TestCase):
     @patch.object(evaluation, "evaluate")
-    @patch.object(evaluation, "generate", return_value="Service Desk [1].")
-    def test_evaluates_only_faithfulness_and_answer_relevancy(self, mock_gen, mock_eval):
+    @patch.object(evaluation, "generate")
+    def test_evaluates_refusals_separately_from_answerable_metrics(self, mock_gen, mock_eval):
+        mock_gen.side_effect = [
+            "Service Desk [1].",
+            "I could not find supporting information in the documents you are authorized to access.",
+        ]
         rows = [
             {
                 "id": "f001",
                 "query": "Where do password resets go?",
                 "ideal_context": ["Password resets go to the Service Desk."],
                 "source_sessions": ["OV-CORP-001"],
-            }
+            },
+            {
+                "id": "f009",
+                "query": "How many weeks of maternity leave will I get?",
+                "ideal_context": ["As per applicable law."],
+                "source_sessions": ["OV-HR-002"],
+            },
         ]
         with TemporaryDirectory() as tmp:
             golden = Path(tmp) / "faithfulness_dataset.json"
@@ -89,8 +110,10 @@ class MainTests(unittest.TestCase):
             with patch.object(evaluation, "GOLDEN_PATH", golden):
                 evaluation.main(provider="ollama")
 
-        mock_gen.assert_called_once_with(rows[0], provider="ollama")
+        self.assertEqual(mock_gen.call_count, 2)
         kwargs = mock_eval.call_args.kwargs
+        self.assertEqual(len(kwargs["test_cases"]), 1)
+        self.assertEqual(kwargs["test_cases"][0].input, rows[0]["query"])
         self.assertEqual(kwargs["identifier"], "generator-baseline-ollama")
         metrics = kwargs["metrics"]
         self.assertEqual(len(metrics), 2)

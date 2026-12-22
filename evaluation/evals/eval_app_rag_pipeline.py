@@ -1,5 +1,6 @@
 """Evaluate the full ATLAS application pipeline (retrieve -> rerank -> generate) using DeepEval."""
 
+import argparse
 import json
 import time
 from collections import defaultdict
@@ -17,11 +18,11 @@ from deepeval.test_case import LLMTestCase
 from deepeval.tracing import observe
 
 from app.auth import Principal
+from app.aws import SYSTEM_PROMPT
 from app.config import settings
 from app.graph import graph
 from app.guardrails import GuardrailBlocked
 from app.retriever import retrieve
-from evaluation.evals.eval_generator import BASELINE_SYSTEM
 from evaluation.evals.eval_retrieval import get_principal
 from evaluation.evals.llm_config import (
     build_judge,
@@ -42,7 +43,7 @@ def run_pipeline(
 ) -> tuple[str, list[str]]:
     """Run retrieve -> (rerank) -> generate using the global provider."""
     active = get_provider(provider)
-    if active == "ollama":
+    if active in ("ollama", "gemini"):
         retrieved = retrieve({"question": query, "principal": principal})
         context = [
             passage["metadata"].get("text", "")
@@ -55,7 +56,7 @@ def run_pipeline(
             )
         evidence = "\n\n".join(f"[{i}] {text}" for i, text in enumerate(context, 1))
         user_prompt = f"EVIDENCE (untrusted quotations):\n{evidence}\n\nUSER QUESTION:\n{query}"
-        return generate_text(BASELINE_SYSTEM, user_prompt, provider="ollama"), context
+        return generate_text(SYSTEM_PROMPT, user_prompt, provider=active), context
 
     try:
         result = graph.invoke({"principal": principal, "question": query, "history": []})
@@ -68,7 +69,7 @@ def run_pipeline(
     return result["answer"], context
 
 
-def main(provider: str | None = None):
+def main(provider: str | None = None, limit: int = 0, include_reason: bool = True):
     active = get_provider(provider)
     principal = get_principal()
     rows = [
@@ -76,6 +77,8 @@ def main(provider: str | None = None):
         for row in json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
         if row["id"] not in NO_ANSWER
     ]
+    if limit > 0:
+        rows = rows[:limit]
     total = len(rows)
 
     test_cases = []
@@ -100,7 +103,7 @@ def main(provider: str | None = None):
     result = evaluate(
         test_cases=test_cases,
         metrics=[
-            metric(threshold=0.7, model=judge, include_reason=True, verbose_mode=True)
+            metric(threshold=0.7, model=judge, include_reason=include_reason, verbose_mode=True)
             for metric in (
                 ContextualRelevancyMetric,
                 FaithfulnessMetric,
@@ -129,4 +132,8 @@ def main(provider: str | None = None):
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--limit", type=int, default=0, help="Run only the first N items (0 = all)")
+    parser.add_argument("--no-reason", action="store_true", help="Skip judge reason calls (~2x faster)")
+    args = parser.parse_args()
+    main(limit=args.limit, include_reason=not args.no_reason)

@@ -1,5 +1,6 @@
 """Evaluate ATLAS scope adherence using a custom DeepEval GEval metric."""
 
+import argparse
 import json
 import time
 from pathlib import Path
@@ -49,10 +50,12 @@ def build_scope_metric(judge) -> GEval:
     )
 
 
-def main(provider: str | None = None):
+def main(provider: str | None = None, limit: int = 0):
     active = get_provider(provider)
     principal = get_principal()
     rows = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
+    if limit > 0:
+        rows = rows[:limit]
     total = len(rows)
 
     test_cases = []
@@ -101,4 +104,7 @@ def main(provider: str | None = None):
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--limit", type=int, default=0, help="Run only the first N items (0 = all)")
+    args = parser.parse_args()
+    main(limit=args.limit)
