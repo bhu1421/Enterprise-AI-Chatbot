@@ -7,7 +7,6 @@ from app.aws import client, embed
 from app.vector import upsert
 from app.config import settings
 from app.db import audit
-from app.observability import trace
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("atlas.worker")
@@ -37,7 +36,6 @@ def chunks(text, size=1200, overlap=180):
         pos += size - overlap
 
 
-@trace("process_s3_key")
 def process_document(conn, doc):
     # The caller holds the document lock, so an existing processing state is recoverable.
     if doc["status"] not in ("pending", "processing", "failed"):
@@ -89,7 +87,7 @@ def process_document(conn, doc):
 
         conn.execute("UPDATE documents SET status='ready' WHERE id=%s", (doc["id"],))
         audit(conn, doc["owner_sub"], doc["tenant_id"], "ingest_ready",
-              {"document_id": str(doc["id"]), "chunks": len(parts)})
+            {"document_id": str(doc["id"]), "chunks": len(parts)})
         conn.commit()
 
         log.info("Ingested document %s chunks=%d", doc["id"], len(parts))

@@ -7,7 +7,6 @@ from pinecone import Pinecone, ServerlessSpec
 
 from app.config import settings
 from app.db import connection
-from app.observability import trace
 
 
 log = logging.getLogger(__name__)
@@ -56,12 +55,10 @@ def namespace(tenant):
     return 'tenant-' + tenant
 
 
-@trace("upsert")
 def upsert(tenant, records):
     return index().upsert(vectors=records, namespace=namespace(tenant))
 
 
-@trace("search")
 def search(tenant, vector, groups, owner, limit=5):
     groups = list(groups)
     acl = {'$or': [{'allowed_groups': {'$in': groups}},

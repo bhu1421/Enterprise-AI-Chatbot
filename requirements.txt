@@ -8,12 +8,10 @@ pypdf==5.4.0
 python-docx==1.1.2
 httpx==0.28.1
 langgraph>=0.2,<2
+langsmith>=0.4.59,<1
 pinecone>=5,<9
 
 python-dotenv==1.0.1
-
-#  observability 
-glassflow-rius>=1.0,<2.0
 
 groq==1.7.0    
 sentence-transformers==6.3.0

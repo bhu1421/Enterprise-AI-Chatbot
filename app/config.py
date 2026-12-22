@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     # BGE-M3 relevant matches in the demo workspace score around 0.50-0.61;
     # 0.65 discarded those answers before generation.
     min_relevance: float = 0.48
+    rerank_enabled: bool = False
+    rerank_candidates: int = Field(default=10, ge=5)
     memory_turns: int = Field(default=6, ge=1, le=6)
 
     groq_api_key: str = ""

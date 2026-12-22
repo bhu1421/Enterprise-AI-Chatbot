@@ -35,9 +35,9 @@ flowchart LR
 | Area | Where to start |
 | --- | --- |
 | API, sign-in, and web interface | [FastAPI entry point](app/main.py) · [Authentication](app/auth.py) · [Browser templates](app/templates/) |
-| Retrieval and guardrails | [LangGraph workflow](app/graph.py) · [Guardrail classifiers](app/guardrails.py) |
+| Retrieval and guardrails | [Retriever](app/retriever.py) · [LangGraph workflow](app/graph.py) · [Guardrail classifiers](app/guardrails.py) |
 | Ingestion and storage | [Ingestion](worker/ingest.py) · [PostgreSQL schema](infra/schema.sql) |
-| Regression tests and evaluation | [Tests](tests/test_regressions.py) · [Benchmark runner](evaluation/atlas_evaluate.py) |
+| Regression tests and evaluation | [Tests](tests/test_regressions.py) · [Benchmark runner](evaluation/end_to_end/atlas_evaluate.py) |
 
 ## Tech stack
 
@@ -48,7 +48,6 @@ flowchart LR
 | Embeddings and retrieval | SentenceTransformers `BAAI/bge-m3` and Pinecone |
 | Storage | Private Amazon S3 for documents and PostgreSQL for workspace data |
 | Deployment | Docker, GitHub Actions, Amazon ECR, EC2, and Caddy |
-| Optional tracing | GlassFlow Rius with content capture disabled |
 
 ## Evaluation and benchmark
 
@@ -64,9 +63,25 @@ The benchmark used 100 questions over seven fictional policy PDFs. It split the 
 | Appropriate abstentions | 7/7 | 3/3 |
 | API request errors | 0 | 0 |
 
-Hit@5 measures whether an answerable question returned a matching source page among the top five results. The provisional answer review counted 92 passes across all 100 questions. The report explains the scoring, error analysis, and reproduction steps. [Full evaluation report](evaluation/EVALUATION_REPORT.md)
+Hit@5 measures whether an answerable question returned a matching source page among the top five results. The provisional answer review counted 92 passes across all 100 questions. The report explains the scoring, error analysis, and reproduction steps. [Full evaluation report](evaluation/end_to_end/EVALUATION_REPORT.md)
 
-[Benchmark questions](evaluation/ATLAS_100_Question_RAG_Evaluation.csv) · [Sample documents](evaluation/synthetic_corpus/) · [Saved results](evaluation/results/) · [Metrics JSON](evaluation/results/summary_metrics.json)
+[Benchmark questions](evaluation/end_to_end/ATLAS_100_Question_RAG_Evaluation.csv) · [Sample documents](evaluation/synthetic_corpus/) · [Saved results](evaluation/end_to_end/results/) · [Metrics JSON](evaluation/end_to_end/results/summary_metrics.json)
+
+The [retrieval evaluator](evaluation/evals/eval_retrieval.py) runs the authorized ATLAS retriever against [48 OrionVale goldens](evaluation/goldens/retrieval_goldens.csv). It reports five page-level ranking metrics plus contextual recall and precision from one Groq judge request per nonempty retrieval. LangSmith stores the scores, experiment traces, and retrieval timing. [LangSmith experiment results](https://docs.langchain.com/langsmith/manage-datasets#view-experiment-traces)
+
+Use the ATLAS Python environment with the LangSmith SDK installed. Configure PostgreSQL, Pinecone, `ATLAS_USERNAME`, `ATLAS_PASSWORD`, `LANGSMITH_API_KEY`, and `GROQ_API_KEY` through your environment or ignored `.env`. Use a regular benchmark account that can retrieve chunks from the seven original OrionVale PDFs.
+
+```powershell
+python -m unittest discover -s evaluation/test_evals -v
+python -m evaluation.evals.eval_retrieval --smoke
+python -m evaluation.evals.eval_retrieval
+```
+
+The smoke command evaluates five goldens. With the default `RERANK_ENABLED=false`, the full command creates an `atlas-retrieval-baseline-v1` experiment. Open **Datasets & Experiments** in LangSmith and select `atlas-retrieval-golden-v1`.
+
+Use `--ranking-only` to record the five deterministic metrics and retrieval traces without the Groq judge. If Groq returns HTTP 429 during a full evaluation, the runner saves the ranking scores in LangSmith and marks the remaining semantic scores as unavailable.
+
+Set `RERANK_ENABLED=true` to test the local MiniLM reranker. ATLAS requests up to `RERANK_CANDIDATES` authorized passages (default 10), applies the Pinecone relevance threshold, and returns the best five after reranking. The CPU model loads once per process and scores candidates in one prediction call with a batch size of 16. LangSmith shows its duration in the **ATLAS reranker** span, which records the candidate count and redacts the query and passages. The evaluation commands create `atlas-retrieval-rerank-smoke` or `atlas-retrieval-rerank-v1` experiments.
 
 ## Environment variables
 
@@ -79,7 +94,6 @@ Copy `.env.example` to `.env` and fill in the services below. Keep your `.env` f
 | Pinecone | `PINECONE_API_KEY`, `PINECONE_INDEX_NAME`, and the index's `PINECONE_CLOUD` and `PINECONE_REGION` |
 | Groq | `GROQ_API_KEY` and `GROQ_MODEL` (defaults to `openai/gpt-oss-20b`) |
 | RAG defaults | `MIN_RELEVANCE=0.48` and `MEMORY_TURNS=6` |
-| Optional tracing | `RIUS_API_KEY`, `RIUS_SERVICE_NAME`, and `RIUS_DISABLED` |
 
 For a manually created Pinecone index, use 1,024 dimensions and cosine similarity. Browser uploads require the private S3 bucket to allow `PUT` in its CORS policy for the exact app origin.
 

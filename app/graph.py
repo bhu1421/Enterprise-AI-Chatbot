@@ -1,10 +1,8 @@
-from app.observability import trace
 from typing import TypedDict,Any
 from langgraph.graph import StateGraph,START,END
-from app.aws import ABSTENTION_ANSWER, embed, answer, citations_supported
-from app.vector import search
-from app.config import settings
+from app.aws import ABSTENTION_ANSWER, answer, citations_supported
 from app.guardrails import require_safe
+from app.retriever import retrieve
 import re
 
 
@@ -18,48 +16,12 @@ class State(TypedDict,total=False):
     status:str #  status of the request
     history:list #  conversation history
 
-@trace("retrieve")
-def retrieve(s):
-    p=s['principal']
-    # Keep standalone questions intact. Only add context for follow-ups that
-    # cannot be interpreted without the preceding turn.
-    prior_questions=[m['content'] for m in s.get('history',[]) if m['role']=='user']
-    question=s['question'].strip()
-    word_count=len(question.split())
-    needs_context = word_count <= 6 and bool(re.search(
-        r"\b(it|that|those|they|them|there|this|these|one|ones)\b|^(what about|how about|and|also)\b",
-        question,
-        re.IGNORECASE,
-    ))
-    needs_context = needs_context or (
-        word_count <= 3 and bool(re.fullmatch(r"(why|where|when|how|what)[?.!]*", question, re.IGNORECASE))
-    )
-    query=(prior_questions[-1]+'\nFollow-up: '+question) if prior_questions and needs_context else question
-
-    hits=search(p.tenant,embed(query),p.groups,p.subject)
-    hits=[h for h in hits if h['score']>=settings().min_relevance]
-    
-    retrieved_sources = [
-        {
-            'index': i,
-            'document_id': hit['metadata'].get('document_id', ''),
-            'title': hit['metadata'].get('title', ''),
-            'page': hit['metadata'].get('page', 1),
-        }
-        for i, hit in enumerate(hits, start=1)
-    ]
-    return {'passages': hits, 'retrieved_sources': retrieved_sources}
-
-
-
 def route(s): return 'generate' if s['passages'] else 'no_evidence'
 
 
-@trace("no_evidence")
 def no_evidence(s): return {'answer':'I could not find supporting evidence in documents you are authorized to access.','status':'no_evidence'}
 
 
-@trace("generate")
 def generate(s):
     evidence = "\n\n".join(
         f'[{i + 1}] {h["metadata"].get("title", "Document")}, '
@@ -81,7 +43,6 @@ def generate(s):
     return {'answer': answer(prompt)}
 
 
-@trace("validate")
 def validate(s):
     generated = s['answer'].strip()
     marker_pattern = r'\[([0-9]+)\]'
@@ -141,7 +102,6 @@ graph=make_graph()
 
 
 
-@trace("chat")
 def chat(p,question,history=None):
     r=graph.invoke({'principal':p,'question':question,'history':history or []})
     return {

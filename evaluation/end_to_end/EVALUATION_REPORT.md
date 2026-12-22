@@ -83,18 +83,18 @@ Each of the 100 generated responses was compared with the expected answer and th
 
 ### Inputs
 
-- `evaluation/ATLAS_100_Question_RAG_Evaluation.csv` — original labeled question/expected-answer sheet (already in repo)
-- `evaluation/atlas_evaluate.py` — evaluation runner (already in repo)
+- `evaluation/end_to_end/ATLAS_100_Question_RAG_Evaluation.csv` — original labeled question/expected-answer sheet (already in repo)
+- `evaluation/end_to_end/atlas_evaluate.py` — evaluation runner (already in repo)
 - `evaluation/synthetic_corpus/*.pdf` — **seven fictional OrionVale reference PDFs** (add with this bundle)
-- `evaluation/results/dev_results.csv` and `evaluation/results/test_results.csv` — frozen original, unmodified API outputs and source IDs
-- `evaluation/results/reviewed_100_questions.csv` — raw fields plus provisional verdict and explanation columns; original answer and source fields preserved
-- `evaluation/results/summary_metrics.json` — machine-readable computed metric summary
+- `evaluation/end_to_end/results/dev_results.csv` and `evaluation/end_to_end/results/test_results.csv` — frozen original, unmodified API outputs and source IDs
+- `evaluation/end_to_end/results/reviewed_100_questions.csv` — raw fields plus provisional verdict and explanation columns; original answer and source fields preserved
+- `evaluation/end_to_end/results/summary_metrics.json` — machine-readable computed metric summary
 
 ### Environment prerequisites
 
 1. For a new baseline, run ATLAS with the default **Groq `openai/gpt-oss-20b`**, `BAAI/bge-m3`, Pinecone top-K 5, and `MIN_RELEVANCE=0.48`. The evaluator defaults to expecting GPT-OSS-20B. For a new run using the original model configuration, set `GROQ_MODEL=openai/gpt-oss-120b` on the app and supply `--model openai/gpt-oss-120b` to the runner. The application requires PostgreSQL, Pinecone, Groq, and S3 access.
 2. Ingest all **seven** synthetic PDFs into the demo workspace, and verify that each document has status `ready`. Use the same access identity and document-level permissions used for the original tests. Avoid ingesting the answer-labeled evaluation CSV (it would leak ground truth).
-3. Run the commands below from the `evaluation/` directory. The URL `127.0.0.1:8000` assumes the evaluation runs on the EC2 host alongside the deployed backend.
+3. Run the commands below from the `evaluation/end_to_end/` directory. The URL `127.0.0.1:8000` assumes the evaluation runs on the EC2 host alongside the deployed backend.
    CI deployments provide `APP_REVISION` automatically. For a local run, set it before starting the app or add `--revision <serving-git-sha>` to the evaluation command.
    Create a benchmark member account with `python -m app.accounts benchmark`. The runner prompts for its password. Automation can set `ATLAS_USERNAME` and `ATLAS_PASSWORD` in the process environment.
 

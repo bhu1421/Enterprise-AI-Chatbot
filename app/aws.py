@@ -2,7 +2,6 @@ import json
 from functools import lru_cache
 import boto3
 from app.config import settings
-from app.observability import trace
 from groq import Groq
 from sentence_transformers import SentenceTransformer
 
@@ -40,7 +39,6 @@ def get_embedding_model():
     return SentenceTransformer("BAAI/bge-m3")
 
 
-@trace("embed")
 def embed(text):
     return get_embedding_model().encode(
         text,
@@ -49,7 +47,6 @@ def embed(text):
 
 
 
-@trace("answer")
 def answer(prompt, *, system=None):
     system = system or (
         'You are Atlas, an enterprise knowledge assistant. '

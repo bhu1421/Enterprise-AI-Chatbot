@@ -3,13 +3,14 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
+
+from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field, field_validator
 
-from app.observability import initialize
 from app.auth import admin_principal, optional_principal, principal, Principal, router as auth_router
 from app.aws import client
 from app.config import settings
@@ -20,7 +21,7 @@ from app.guardrails import GuardrailBlocked, GuardrailUnavailable, require_safe
 from app.memory import discard_conversation, history, list_conversations, list_messages, save_turn
 from worker.ingest import process_document
 
-initialize()
+load_dotenv()
 
 
 BASE = Path(__file__).resolve().parent

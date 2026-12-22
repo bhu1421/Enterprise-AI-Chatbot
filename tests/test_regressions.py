@@ -9,10 +9,10 @@ from unittest.mock import Mock, patch
 
 import psycopg
 from fastapi.testclient import TestClient
+from langsmith import Client as LangSmithClient, tracing_context
+from langsmith.schemas import LangSmithInfo
 
-os.environ['RIUS_DISABLED'] = 'true'
-
-from app import aws, graph, main, memory
+from app import aws, graph, main, memory, reranker, retriever
 from app.auth import Principal, principal
 from app.config import Settings
 from worker import ingest
@@ -56,15 +56,16 @@ class CitationTests(unittest.TestCase):
             with self.subTest(retry_supported=supported):
                 with (
                     patch.object(graph, 'require_safe'),
-                    patch.object(graph, 'settings', return_value=Settings(_env_file=None)),
-                    patch.object(graph, 'embed', return_value=[0.1]),
-                    patch.object(graph, 'search', return_value=hits) as search,
+                    patch.object(retriever, 'settings', return_value=Settings(_env_file=None, rerank_enabled=False)),
+                    patch.object(retriever, 'embed', return_value=[0.1]),
+                    patch.object(retriever, 'search', return_value=hits) as search,
                     patch.object(graph, 'answer', side_effect=[first_answer, retry_answer]) as answer,
                     patch.object(graph, 'citations_supported', side_effect=[False, supported]) as verify,
                 ):
                     result = graph.chat(Principal('member', 'member', False), question)
 
                 search.assert_called_once()
+                self.assertEqual(search.call_args.kwargs["limit"], 5)
                 self.assertEqual(answer.call_count, 2)
                 self.assertEqual(verify.call_count, 2)
                 self.assertEqual(verify.call_args.args, (retry_answer, {'1': passage}))
@@ -76,6 +77,69 @@ class CitationTests(unittest.TestCase):
                     self.assertEqual(result['status'], 'abstained')
                     self.assertEqual(result['answer'], aws.ABSTENTION_ANSWER)
                     self.assertEqual(result['sources'], [])
+
+
+class RerankerTests(unittest.TestCase):
+    def test_reranks_only_eligible_chunks_and_rebuilds_citation_indexes(self):
+        principal = Principal("member", "member", False)
+        hits = [
+            {"score": 0.48, "metadata": {"document_id": str(i), "page": i + 1, "text": f"chunk {i}"}}
+            for i in range(6)
+        ]
+        low_score = {"score": 0.47, "metadata": {"text": "below the threshold"}}
+        model = Mock()
+        model.predict.return_value = [0.1, 0.3, 0.8, 0.8, 0.2, 0.9]
+        config = Settings(_env_file=None, rerank_enabled=True, rerank_candidates=8, min_relevance=0.48)
+
+        with (
+            patch.object(retriever, "settings", return_value=config),
+            patch.object(retriever, "embed", return_value=[0.1]),
+            patch.object(retriever, "search", return_value=[*hits, low_score]) as search,
+            patch.object(reranker, "get_reranker", return_value=model),
+        ):
+            result = retriever.retrieve({"question": "question", "principal": principal})
+
+        search.assert_called_once_with(principal.tenant, [0.1], principal.groups, principal.subject, limit=8)
+        model.predict.assert_called_once_with(
+            [("question", f"chunk {i}") for i in range(6)], batch_size=16, show_progress_bar=False,
+        )
+        order = [5, 2, 3, 1, 4]
+        self.assertEqual(
+            result["passages"],
+            [{**hits[i], "rerank_score": model.predict.return_value[i]} for i in order],
+        )
+        self.assertTrue(all("rerank_score" not in hit for hit in hits))
+        self.assertEqual([source["document_id"] for source in result["retrieved_sources"]], [str(i) for i in order])
+        self.assertEqual([source["index"] for source in result["retrieved_sources"]], list(range(1, 6)))
+
+    @patch.object(reranker, "get_reranker")
+    def test_empty_or_single_candidate_does_not_load_the_model(self, load_model):
+        self.assertEqual(reranker.rerank("question", []), [])
+        hit = {"metadata": {"text": "one passage"}}
+        self.assertEqual(reranker.rerank("question", [hit]), [hit])
+        load_model.assert_not_called()
+
+    @patch("sentence_transformers.CrossEncoder")
+    def test_caches_one_cpu_model(self, cross_encoder):
+        reranker.get_reranker.cache_clear()
+        self.addCleanup(reranker.get_reranker.cache_clear)
+        self.assertIs(reranker.get_reranker(), reranker.get_reranker())
+        cross_encoder.assert_called_once_with("cross-encoder/ms-marco-MiniLM-L6-v2", device="cpu")
+
+    @patch.object(reranker, "get_reranker")
+    def test_reranker_span_redacts_query_and_passages(self, load_model):
+        load_model.return_value.predict.return_value = [0.1, 0.9]
+        hits = [{"metadata": {"text": "sensitive one"}}, {"metadata": {"text": "sensitive two"}}]
+        client = LangSmithClient(api_url="http://127.0.0.1:9", info=LangSmithInfo(), auto_batch_tracing=False)
+        finished = []
+        with tracing_context(enabled="local", client=client):
+            reranker.rerank("sensitive query", hits, langsmith_extra={"on_end": finished.append})
+
+        span, = finished
+        self.assertEqual(span.name, "ATLAS reranker")
+        self.assertEqual(span.inputs, {"candidate_count": 2})
+        self.assertFalse(span.outputs)
+        self.assertIsNotNone(span.end_time)
 
 
 @unittest.skipUnless(os.getenv('ATLAS_TEST_DATABASE_URL'), 'Requires a disposable PostgreSQL database')
