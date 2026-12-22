@@ -49,7 +49,7 @@ class MainTests(unittest.TestCase):
             golden.write_text(json.dumps(rows), encoding="utf-8")
 
             with patch.object(evaluation, "GOLDEN_PATH", golden):
-                evaluation.main()
+                evaluation.main(provider="ollama")
 
         mock_principal.assert_called_once()
         mock_retrieve.assert_called_once_with(
@@ -57,6 +57,7 @@ class MainTests(unittest.TestCase):
         )
         mock_eval.assert_called_once()
         kwargs = mock_eval.call_args.kwargs
+        self.assertEqual(kwargs["identifier"], "retrieval-baseline-ollama")
         self.assertEqual(len(kwargs["test_cases"]), 1)
         case = kwargs["test_cases"][0]
         self.assertEqual(case.input, rows[0]["query"])

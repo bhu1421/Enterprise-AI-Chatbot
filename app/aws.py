@@ -1,6 +1,7 @@
 import json
 from functools import lru_cache
 import boto3
+import httpx
 from app.config import settings
 from groq import Groq
 from sentence_transformers import SentenceTransformer
@@ -59,18 +60,28 @@ def answer(prompt, *, system=None):
         'Do not invent policy facts or use prior conversation as evidence.'
     )
 
-    resp = get_groq_client().chat.completions.create(
-        model=settings().groq_model,
-        messages=[
-            {
-                "role": "system",
-                "content": system
+    config = settings()
+    messages = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": prompt},
+    ]
+    if config.llm_provider == "ollama":
+        resp = httpx.post(
+            config.ollama_url,
+            json={
+                "model": config.ollama_model,
+                "messages": messages,
+                "stream": False,
+                "options": {"temperature": 0.1},
             },
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ],
+            timeout=300.0,
+        )
+        resp.raise_for_status()
+        return resp.json()["message"]["content"] or ""
+
+    resp = get_groq_client().chat.completions.create(
+        model=config.groq_model,
+        messages=messages,
         temperature=0.1,
         max_completion_tokens=1500
     )

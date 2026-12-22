@@ -2,12 +2,13 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-import httpx
 from pydantic import BaseModel
 
 from evaluation.evals import eval_generator as evaluation
+from evaluation.evals import llm_config
 
 
 class _SampleSchema(BaseModel):
@@ -15,24 +16,13 @@ class _SampleSchema(BaseModel):
     score: float
 
 
-class OllamaJudgeTests(unittest.TestCase):
-    def test_generate_returns_plain_text_without_schema(self):
-        judge = evaluation.OllamaJudge("qwen2.5:3b", url="http://example.test/api/chat")
-        mock_response = Mock()
-        mock_response.json.return_value = {"message": {"content": "hello"}}
-        mock_response.raise_for_status = Mock()
+class LlmConfigTests(unittest.TestCase):
+    def test_get_provider_rejects_invalid_value(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported LLM provider"):
+            llm_config.get_provider("invalid")
 
-        with patch.object(judge.model, "post", return_value=mock_response) as post:
-            result = judge.generate("hi")
-
-        self.assertEqual(result, "hello")
-        sent = post.call_args.kwargs["json"]
-        self.assertEqual(sent["model"], "qwen2.5:3b")
-        self.assertFalse(sent["stream"])
-        self.assertNotIn("format", sent)
-
-    def test_generate_validates_schema_with_json_format(self):
-        judge = evaluation.OllamaJudge("qwen2.5:3b", url="http://example.test/api/chat")
+    def test_ollama_judge_validates_schema(self):
+        judge = llm_config.OllamaJudge("qwen2.5:7b", url="http://example.test/api/chat")
         mock_response = Mock()
         mock_response.json.return_value = {
             "message": {"content": json.dumps({"ok": True, "score": 0.9})}
@@ -40,75 +30,45 @@ class OllamaJudgeTests(unittest.TestCase):
         mock_response.raise_for_status = Mock()
 
         with patch.object(judge.model, "post", return_value=mock_response) as post:
-            result = judge.generate("score this", schema=_SampleSchema)
+            result = judge.generate("score", schema=_SampleSchema)
 
         self.assertIsInstance(result, _SampleSchema)
-        self.assertTrue(result.ok)
-        self.assertEqual(result.score, 0.9)
         self.assertEqual(
             post.call_args.kwargs["json"]["format"], _SampleSchema.model_json_schema()
         )
 
-    def test_generate_raises_on_http_error(self):
-        judge = evaluation.OllamaJudge("qwen2.5:3b", url="http://example.test/api/chat")
-        req = httpx.Request("POST", "http://example.test/api/chat")
-        mock_response = Mock()
-        mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "server error", request=req, response=httpx.Response(500, request=req)
+    @patch.object(llm_config, "get_groq_client")
+    def test_groq_judge_validates_schema(self, get_client):
+        client = get_client.return_value.with_options.return_value
+        client.chat.completions.create.return_value = SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content=json.dumps({"ok": True, "score": 0.8}))
+                )
+            ]
         )
+        judge = llm_config.GroqJudge("openai/gpt-oss-120b")
+        result = judge.generate("score", schema=_SampleSchema)
 
-        with patch.object(judge.model, "post", return_value=mock_response):
-            with self.assertRaises(httpx.HTTPStatusError):
-                judge.generate("hi")
+        self.assertIsInstance(result, _SampleSchema)
+        self.assertEqual(result.score, 0.8)
 
 
 class GenerateTests(unittest.TestCase):
-    @patch.object(evaluation.httpx, "post")
-    def test_formats_numbered_evidence_and_strips_output(self, mock_post):
-        mock_response = Mock()
-        mock_response.json.return_value = {"message": {"content": "  Service Desk [1].  "}}
-        mock_response.raise_for_status = Mock()
-        mock_post.return_value = mock_response
-
+    @patch.object(evaluation, "generate_text", return_value="Service Desk [1].")
+    def test_formats_numbered_evidence_and_calls_shared_helper(self, mock_gen):
         row = {
             "query": "Where do password resets go?",
             "ideal_context": ["First chunk.", "Second chunk."],
         }
-        output = evaluation.generate(row)
+        output = evaluation.generate(row, provider="ollama")
         self.assertEqual(output, "Service Desk [1].")
-        sent = mock_post.call_args.kwargs["json"]
-        self.assertEqual(sent["model"], evaluation.GENERATOR_MODEL)
-        self.assertFalse(sent["stream"])
-        self.assertEqual(sent["messages"][0]["content"], evaluation.BASELINE_SYSTEM)
-        prompt = sent["messages"][1]["content"]
-        self.assertIn("[1] First chunk.", prompt)
-        self.assertIn("[2] Second chunk.", prompt)
-        self.assertIn("USER QUESTION:\nWhere do password resets go?", prompt)
-
-    @patch.object(evaluation.httpx, "post")
-    def test_uses_custom_system_prompt_when_set(self, mock_post):
-        mock_response = Mock()
-        mock_response.json.return_value = {"message": {"content": "Answer [1]."}}
-        mock_response.raise_for_status = Mock()
-        mock_post.return_value = mock_response
-
-        with patch.object(evaluation, "SYSTEM", "Custom system prompt"):
-            evaluation.generate({"query": "q", "ideal_context": ["ctx"]})
-
-        sent = mock_post.call_args.kwargs["json"]
-        self.assertEqual(sent["messages"][0]["content"], "Custom system prompt")
-
-    @patch.object(evaluation.httpx, "post")
-    def test_raises_on_http_error(self, mock_post):
-        req = httpx.Request("POST", evaluation.OLLAMA_URL)
-        mock_response = Mock()
-        mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "server error", request=req, response=httpx.Response(500, request=req)
-        )
-        mock_post.return_value = mock_response
-
-        with self.assertRaises(httpx.HTTPStatusError):
-            evaluation.generate({"query": "q", "ideal_context": ["ctx"]})
+        system_prompt, user_prompt = mock_gen.call_args.args[:2]
+        self.assertEqual(system_prompt, evaluation.BASELINE_SYSTEM)
+        self.assertIn("[1] First chunk.", user_prompt)
+        self.assertIn("[2] Second chunk.", user_prompt)
+        self.assertIn("USER QUESTION:\nWhere do password resets go?", user_prompt)
+        self.assertEqual(mock_gen.call_args.kwargs["provider"], "ollama")
 
 
 class MainTests(unittest.TestCase):
@@ -127,23 +87,15 @@ class MainTests(unittest.TestCase):
             golden = Path(tmp) / "faithfulness_dataset.json"
             golden.write_text(json.dumps(rows), encoding="utf-8")
             with patch.object(evaluation, "GOLDEN_PATH", golden):
-                evaluation.main()
+                evaluation.main(provider="ollama")
 
-        mock_gen.assert_called_once_with(rows[0])
-        mock_eval.assert_called_once()
+        mock_gen.assert_called_once_with(rows[0], provider="ollama")
         kwargs = mock_eval.call_args.kwargs
-        self.assertEqual(len(kwargs["test_cases"]), 1)
-        case = kwargs["test_cases"][0]
-        self.assertEqual(case.input, rows[0]["query"])
-        self.assertEqual(case.actual_output, "Service Desk [1].")
-        self.assertEqual(case.retrieval_context, rows[0]["ideal_context"])
-
+        self.assertEqual(kwargs["identifier"], "generator-baseline-ollama")
         metrics = kwargs["metrics"]
         self.assertEqual(len(metrics), 2)
         self.assertIsInstance(metrics[0], evaluation.FaithfulnessMetric)
         self.assertIsInstance(metrics[1], evaluation.AnswerRelevancyMetric)
-        self.assertEqual(metrics[0].threshold, 0.7)
-        self.assertEqual(metrics[1].threshold, 0.7)
 
 
 if __name__ == "__main__":

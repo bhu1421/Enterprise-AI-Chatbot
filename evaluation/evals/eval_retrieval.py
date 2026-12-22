@@ -17,7 +17,7 @@ from app.auth import Principal, normalize_username, password_digest, valid_usern
 from app.config import settings
 from app.db import connection
 from app.retriever import retrieve
-from evaluation.evals.eval_generator import JUDGE_MODEL, OllamaJudge
+from evaluation.evals.llm_config import build_judge, get_provider
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -58,7 +58,8 @@ def retrieve_context(question: str, principal: Principal) -> list[str]:
     return [passage["metadata"].get("text", "") for passage in result["passages"]]
 
 
-def main():
+def main(provider: str | None = None):
+    active = get_provider(provider)
     principal = get_principal()
     rows = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
     total = len(rows)
@@ -77,19 +78,21 @@ def main():
             )
         )
 
-    judge = OllamaJudge(JUDGE_MODEL)
-    print(f"Starting DeepEval judge ({JUDGE_MODEL}) on {total} cases...", flush=True)
-
+    judge, judge_model = build_judge(active)
     config = settings()
+    mode = "rerank" if config.rerank_enabled else "baseline"
+    print(f"Starting DeepEval judge ({judge_model}) on {total} cases...", flush=True)
+
     evaluate(
         test_cases=test_cases,
         metrics=[
             ContextualPrecisionMetric(threshold=0.7, model=judge, verbose_mode=True),
             ContextualRecallMetric(threshold=0.7, model=judge, verbose_mode=True),
         ],
-        identifier="retrieval-rerank" if config.rerank_enabled else "retrieval-baseline",
+        identifier=f"retrieval-{mode}-{active}",
         hyperparameters={
-            "judge_model": JUDGE_MODEL,
+            "provider": active,
+            "judge_model": judge_model,
             "threshold": 0.7,
             "rerank_enabled": str(config.rerank_enabled),
             "min_relevance": config.min_relevance,

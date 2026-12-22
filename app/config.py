@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,8 +36,11 @@ class Settings(BaseSettings):
     rerank_candidates: int = Field(default=10, ge=5)
     memory_turns: int = Field(default=6, ge=1, le=6)
 
+    llm_provider: Literal["groq", "ollama"] = "groq"
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
+    ollama_url: str = "http://localhost:11434/api/chat"
+    ollama_model: str = "qwen2.5:7b"
     app_revision: str = ""
 
 
