@@ -236,3 +236,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# DeepEval local cache and temporary test run files
+.deepeval/
+
+# Personal evaluation progress report (local only)
+PROGRESS_REPORT.md
