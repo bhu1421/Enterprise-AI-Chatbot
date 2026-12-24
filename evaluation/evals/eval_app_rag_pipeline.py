@@ -69,7 +69,7 @@ def run_pipeline(
     return result["answer"], context
 
 
-def main(provider: str | None = None, limit: int = 0, include_reason: bool = True):
+def main(provider: str | None = None, limit: int = 0, include_reason: bool = True, identifier: str | None = None):
     active = get_provider(provider)
     principal = get_principal()
     rows = [
@@ -110,7 +110,7 @@ def main(provider: str | None = None, limit: int = 0, include_reason: bool = Tru
                 AnswerRelevancyMetric,
             )
         ],
-        identifier=f"app-e2e-{active}",
+        identifier=identifier or f"app-e2e-{active}-{time.strftime('%Y%m%d-%H%M%S')}",
         hyperparameters={
             "provider": active,
             "generator_model": generator_model,
@@ -135,5 +135,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=0, help="Run only the first N items (0 = all)")
     parser.add_argument("--no-reason", action="store_true", help="Skip judge reason calls (~2x faster)")
+    parser.add_argument("--identifier", default=None, help="Custom Confident AI run identifier")
     args = parser.parse_args()
-    main(limit=args.limit, include_reason=not args.no_reason)
+    main(limit=args.limit, include_reason=not args.no_reason, identifier=args.identifier)

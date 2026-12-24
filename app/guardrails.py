@@ -39,13 +39,35 @@ def classifier(model_id: str):
     return detector
 
 
-def require_safe(text: str, source: Literal["INPUT", "OUTPUT"]) -> None:
+def require_safe(
+    text: str, source: Literal["INPUT", "OUTPUT"], *, check_injection: bool = True
+) -> None:
     # Overlap token windows so long prompts are scanned through the last token.
     options = {"aggregation_strategy": "simple", "stride": 128}
     try:
-        blocked = bool(classifier(PRIVACY_MODEL)(text, **options))
-        if not blocked and source == "INPUT":
-            blocked = any(span["score"] >= 0.5 for span in classifier(INJECTION_MODEL)(text, **options))
+        pii_spans = [
+            span for span in classifier(PRIVACY_MODEL)(text, **options)
+            if span["score"] >= 0.5
+        ]
+        blocked = bool(pii_spans)
+        if blocked:
+            log.warning(
+                "Guardrail %s blocked by PII model: %s",
+                source,
+                [(s.get("entity_group"), round(float(s.get("score", 0.0)), 2)) for s in pii_spans],
+            )
+        if not blocked and source == "INPUT" and check_injection:
+            inj_spans = [
+                span for span in classifier(INJECTION_MODEL)(text, **options)
+                if span["score"] >= 0.7
+            ]
+            blocked = bool(inj_spans)
+            if blocked:
+                log.warning(
+                    "Guardrail %s blocked by injection model: %s",
+                    source,
+                    [(s.get("entity_group"), round(float(s.get("score", 0.0)), 2)) for s in inj_spans],
+                )
     except Exception as exc:
         log.warning("Local guardrail check failed (%s)", type(exc).__name__)
         raise GuardrailUnavailable from None

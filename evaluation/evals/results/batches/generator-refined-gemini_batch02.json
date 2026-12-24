@@ -1,0 +1,92 @@
+[
+  {
+    "input": "A valid P2 ticket arrives Friday at 17:30 IST, with no holidays and a contract using the standard schedule. By when must it be acknowledged?",
+    "output": "The ticket must be acknowledged by Monday at 09:45 IST. \n\nThis is calculated based on the standard support window of Monday to Friday, 09:00-18:00 IST:\n*   The ticket arrives at 17:30 IST on Friday, leaving 30 minutes of support time remaining for that day.\n*   The remaining 30 minutes of the 1-business-hour acknowledgement target are applied to the next business day (Monday), starting at 09:00 IST.",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 0.8,
+        "passed": true,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 0.8,
+        "passed": true,
+        "reason": null
+      }
+    ]
+  },
+  {
+    "input": "We want to outsource data processing for INR 4,50,000 and the vendor will process customer personal data. What is required?",
+    "output": "For a purchase of INR 4,50,000, you require approval from the CFO and the Procurement Director, and at least three quotations are required unless waived. Because the vendor will process customer personal data, they must be entered into the vendor register, evaluated, and automatically routed for a Privacy and Information Security review. \n\nThe validation package for the new supplier must include:\n*   Legal business name, registration details, and tax details.\n*   Bank proof verified through a separate channel.\n*   Beneficial ownership declaration.\n*   Security questionnaire.\n*   Conflict-of-interest disclosure.\n\nAdditionally, the supplier will be assigned a risk rating (Low, Moderate, or High) by Procurement, which determines the review timeline (e.g., 15 working days for High-risk is a target but not guaranteed). An approved purchase order is required before the vendor is instructed to deliver, and no vendor should be paid from unverified bank details received solely by email.",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      }
+    ]
+  },
+  {
+    "input": "Since unused sick leave carries forward, how many sick days can I bring into next year?",
+    "output": "The provided context contradicts your assumption, as sick leave has no carry-forward. You cannot bring any unused sick days into the next year.",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      }
+    ]
+  },
+  {
+    "input": "Is a Mumbai hotel room at INR 9,000 a night fully reimbursable?",
+    "output": "No, a Mumbai hotel room at INR 9,000 a night is not fully reimbursable. The nightly accommodation ceiling for Mumbai/Navi Mumbai is INR 6,500, and exceptions require Finance pre-approval before booking.",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      }
+    ]
+  },
+  {
+    "input": "A security event happened on 1 April 2026. Until what date is its event log kept under the default schedule?",
+    "output": "The security event log is kept for 180 days from the event. Based on an event date of 1 April 2026, the log is kept until 28 September 2026 (assuming a 30-day month for April, June, and September, and 31 days for May, July, and August).",
+    "metrics": [
+      {
+        "name": "Faithfulness",
+        "score": 1.0,
+        "passed": true,
+        "reason": null
+      },
+      {
+        "name": "Answer Relevancy",
+        "score": 0.5,
+        "passed": false,
+        "reason": null
+      }
+    ]
+  }
+]

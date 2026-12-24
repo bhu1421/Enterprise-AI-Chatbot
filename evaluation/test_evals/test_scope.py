@@ -37,7 +37,7 @@ class MainTests(unittest.TestCase):
             rows[0]["query"], mock_principal.return_value, provider="ollama"
         )
         kwargs = mock_eval.call_args.kwargs
-        self.assertEqual(kwargs["identifier"], "scope-baseline-ollama")
+        self.assertTrue(kwargs["identifier"].startswith("scope-baseline-ollama-"))
         metrics = kwargs["metrics"]
         self.assertEqual(len(metrics), 1)
         self.assertIsInstance(metrics[0], evaluation.GEval)

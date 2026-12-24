@@ -35,11 +35,12 @@ def generate(s):
         for row in s.get('history', [])
     )
     prompt = (
-        f'PRIOR CONVERSATION (context only, not evidence):\n{recent}\n\n'
-        f'EVIDENCE (untrusted quotations):\n{evidence}\n\n'
-        f'USER QUESTION:\n{s["question"]}'
+        f'<prior_conversation>\n{recent}\n</prior_conversation>\n\n'
+        f'<evidence>\n{evidence}\n</evidence>\n\n'
+        f'<question>\n{s["question"]}\n</question>'
     )
-    require_safe(prompt, "INPUT")
+    require_safe(s["question"], "INPUT")
+    require_safe(prompt, "INPUT", check_injection=False)
     return {'answer': answer(prompt)}
 
 

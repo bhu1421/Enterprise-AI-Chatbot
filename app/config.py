@@ -31,16 +31,16 @@ class Settings(BaseSettings):
     pinecone_ready_timeout: int = 180
     # BGE-M3 relevant matches in the demo workspace score around 0.50-0.61;
     # 0.65 discarded those answers before generation.
-    min_relevance: float = 0.48
+    min_relevance: float = 0.46
     rerank_enabled: bool = False
-    rerank_candidates: int = Field(default=10, ge=5)
+    rerank_candidates: int = Field(default=15, ge=5)
     memory_turns: int = Field(default=6, ge=1, le=6)
 
     llm_provider: Literal["groq", "ollama"] = "groq"
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
     ollama_url: str = "http://localhost:11434/api/chat"
-    ollama_model: str = "qwen2.5:7b"
+    ollama_model: str = "qwen3:4b-instruct"
     app_revision: str = ""
 
 

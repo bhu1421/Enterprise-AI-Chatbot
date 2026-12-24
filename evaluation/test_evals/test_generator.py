@@ -43,7 +43,9 @@ class LlmConfigTests(unittest.TestCase):
         client.chat.completions.create.return_value = SimpleNamespace(
             choices=[
                 SimpleNamespace(
-                    message=SimpleNamespace(content=json.dumps({"ok": True, "score": 0.8}))
+                    message=SimpleNamespace(
+                        content=json.dumps({"ok": True, "score": 0.8})
+                    )
                 )
             ]
         )
@@ -55,20 +57,31 @@ class LlmConfigTests(unittest.TestCase):
 
 
 class GenerateTests(unittest.TestCase):
-    @patch.object(evaluation, "generate_text", return_value="Service Desk [1].")
-    def test_formats_numbered_evidence_and_calls_shared_helper(self, mock_gen):
+    @patch.object(evaluation, "validate_with_retry", return_value={"answer": "  Service Desk [1].  "})
+    @patch.object(evaluation, "graph_generate", return_value={"answer": "Service Desk [1]."})
+    def test_invokes_production_generate_and_validate_with_ideal_context(
+        self, mock_gen, mock_val
+    ):
         row = {
             "query": "Where do password resets go?",
             "ideal_context": ["First chunk.", "Second chunk."],
+            "source_sessions": ["OV-CORP-001"],
         }
         output = evaluation.generate(row, provider="ollama")
         self.assertEqual(output, "Service Desk [1].")
-        system_prompt, user_prompt = mock_gen.call_args.args[:2]
-        self.assertEqual(system_prompt, evaluation.BASELINE_SYSTEM)
-        self.assertIn("[1] First chunk.", user_prompt)
-        self.assertIn("[2] Second chunk.", user_prompt)
-        self.assertIn("USER QUESTION:\nWhere do password resets go?", user_prompt)
-        self.assertEqual(mock_gen.call_args.kwargs["provider"], "ollama")
+        state = mock_gen.call_args.args[0]
+        self.assertEqual(state["question"], row["query"])
+        self.assertEqual(len(state["passages"]), 2)
+        self.assertEqual(state["passages"][0]["metadata"]["text"], "First chunk.")
+        self.assertEqual(state["retrieved_sources"][1]["index"], 2)
+        mock_val.assert_called_once()
+
+    @patch.object(evaluation, "graph_generate", side_effect=evaluation.GuardrailBlocked("INPUT"))
+    def test_handles_guardrail_blocked_cleanly(self, _mock_gen):
+        output = evaluation.generate(
+            {"query": "q", "ideal_context": ["ctx"], "source_sessions": ["OV-CORP-001"]}
+        )
+        self.assertEqual(output, "[GUARDRAIL BLOCKED: INPUT]")
 
 
 class RefusalTests(unittest.TestCase):
@@ -85,7 +98,9 @@ class RefusalTests(unittest.TestCase):
 class MainTests(unittest.TestCase):
     @patch.object(evaluation, "evaluate")
     @patch.object(evaluation, "generate")
-    def test_evaluates_refusals_separately_from_answerable_metrics(self, mock_gen, mock_eval):
+    def test_evaluates_refusals_separately_from_answerable_metrics(
+        self, mock_gen, mock_eval
+    ):
         mock_gen.side_effect = [
             "Service Desk [1].",
             "I could not find supporting information in the documents you are authorized to access.",
@@ -111,10 +126,11 @@ class MainTests(unittest.TestCase):
                 evaluation.main(provider="ollama")
 
         self.assertEqual(mock_gen.call_count, 2)
+        mock_eval.assert_called_once()
         kwargs = mock_eval.call_args.kwargs
         self.assertEqual(len(kwargs["test_cases"]), 1)
         self.assertEqual(kwargs["test_cases"][0].input, rows[0]["query"])
-        self.assertEqual(kwargs["identifier"], "generator-baseline-ollama")
+        self.assertTrue(kwargs["identifier"].startswith("generator-prod-ollama-"))
         metrics = kwargs["metrics"]
         self.assertEqual(len(metrics), 2)
         self.assertIsInstance(metrics[0], evaluation.FaithfulnessMetric)

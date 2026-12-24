@@ -50,7 +50,7 @@ def build_scope_metric(judge) -> GEval:
     )
 
 
-def main(provider: str | None = None, limit: int = 0):
+def main(provider: str | None = None, limit: int = 0, identifier: str | None = None):
     active = get_provider(provider)
     principal = get_principal()
     rows = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
@@ -81,7 +81,7 @@ def main(provider: str | None = None, limit: int = 0):
     result = evaluate(
         test_cases=test_cases,
         metrics=[build_scope_metric(judge)],
-        identifier=f"scope-baseline-{active}",
+        identifier=identifier or f"scope-baseline-{active}-{time.strftime('%Y%m%d-%H%M%S')}",
         hyperparameters={
             "provider": active,
             "generator_model": generator_model,
@@ -106,5 +106,6 @@ def main(provider: str | None = None, limit: int = 0):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=0, help="Run only the first N items (0 = all)")
+    parser.add_argument("--identifier", default=None, help="Custom Confident AI run identifier")
     args = parser.parse_args()
-    main(limit=args.limit)
+    main(limit=args.limit, identifier=args.identifier)

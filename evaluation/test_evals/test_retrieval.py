@@ -45,7 +45,7 @@ class MainTests(unittest.TestCase):
             }
         ]
         with TemporaryDirectory() as tmp:
-            golden = Path(tmp) / "retrieval_dataset.json"
+            golden = Path(tmp) / "retrieval_dataset_v2.json"
             golden.write_text(json.dumps(rows), encoding="utf-8")
 
             with patch.object(evaluation, "GOLDEN_PATH", golden):
@@ -57,7 +57,7 @@ class MainTests(unittest.TestCase):
         )
         mock_eval.assert_called_once()
         kwargs = mock_eval.call_args.kwargs
-        self.assertEqual(kwargs["identifier"], "retrieval-baseline-ollama")
+        self.assertTrue(kwargs["identifier"].startswith("retrieval_eval-ollama-"))
         self.assertEqual(len(kwargs["test_cases"]), 1)
         case = kwargs["test_cases"][0]
         self.assertEqual(case.input, rows[0]["query"])
@@ -68,6 +68,7 @@ class MainTests(unittest.TestCase):
         self.assertEqual(len(metrics), 2)
         self.assertIsInstance(metrics[0], evaluation.ContextualPrecisionMetric)
         self.assertIsInstance(metrics[1], evaluation.ContextualRecallMetric)
+        self.assertIs(metrics[1].evaluation_template, evaluation.ClaimRecallTemplate)
         self.assertEqual(metrics[0].threshold, 0.7)
         self.assertEqual(metrics[1].threshold, 0.7)
 

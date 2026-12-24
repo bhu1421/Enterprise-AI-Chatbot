@@ -83,7 +83,7 @@ class MainTests(unittest.TestCase):
             "Answerable?", mock_principal.return_value, provider="ollama"
         )
         kwargs = mock_eval.call_args.kwargs
-        self.assertEqual(kwargs["identifier"], "app-e2e-ollama")
+        self.assertTrue(kwargs["identifier"].startswith("app-e2e-ollama-"))
         self.assertEqual(len(kwargs["metrics"]), 3)
         self.assertIsInstance(kwargs["metrics"][0], evaluation.ContextualRelevancyMetric)
         self.assertIsInstance(kwargs["metrics"][1], evaluation.FaithfulnessMetric)
