@@ -4,7 +4,7 @@ Atlas is a knowledge assistant for a shared workspace. Upload company policies, 
 
 **[Open the live Atlas deployment](https://3.110.226.144/)**
 
-Sign in to the demo with username `atlas_user` and password `Atlas@123`.
+Sign in to the demo with username `atlas_user` and password `user@123`.
 
 ## What you can do
 
